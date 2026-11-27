@@ -22,7 +22,7 @@ final class MenuTest extends AppWebTestCase
     {
         $this->client->loginUser($this->createUser('me@example.com'));
 
-        $this->client->request('GET', '/menu/?offset=tomorrow%20or%20never');
+        $this->client->request('GET', '/menu/?from=tomorrow%20or%20never');
 
         self::assertResponseIsSuccessful();
     }
@@ -87,6 +87,30 @@ final class MenuTest extends AppWebTestCase
         }
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('csrf-token_'.$token, 'csrf-token'));
         $this->client->submit($form, [], $server);
+    }
+
+    /**
+     * Regression: the page was tied to "today + offset", so a tab opened on Monday and saved on Thursday
+     * wrote Monday's meals onto Thursday.
+     */
+    public function testTabLeftOpenForDaysSavesOntoTheDaysItShows(): void
+    {
+        $this->client->loginUser($this->createUser('me@example.com'));
+        $monday = new \DateTime('today -3 days');
+
+        // The tab was opened 3 days ago: its form posts to that start date
+        $crawler = $this->client->request('GET', '/menu/?from='.$monday->format('Y-m-d'));
+        $form = $crawler->filter('form[name=planning]')->form();
+        self::assertStringContainsString('from='.$monday->format('Y-m-d'), $form->getUri());
+        $form['planning[days][0][meals][2][description]'] = 'Soup';
+
+        $this->client->submit($form, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        self::assertResponseStatusCodeSame(204);
+
+        $this->em()->clear();
+        $days = $this->em()->getRepository(Day::class)->findAll();
+        self::assertCount(1, $days);
+        self::assertSame($monday->format('Y-m-d'), $days[0]->getDate()->format('Y-m-d'));
     }
 
     public function testInvalidRecipeUrlIsRejected(): void

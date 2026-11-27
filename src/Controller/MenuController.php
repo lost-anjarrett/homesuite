@@ -35,13 +35,13 @@ class MenuController extends AbstractController
             $manager->flush();
         }
 
-        $offset = $request->query->filter('offset', 0, \FILTER_VALIDATE_INT, ['flags' => \FILTER_NULL_ON_FAILURE]) ?? 0;
-        $offset = max(-self::MAX_OFFSET, min(self::MAX_OFFSET, $offset));
-        $startFrom = (new \DateTime('today'))->modify(sprintf('%+d days', $offset));
+        // The page is tied to an absolute start date, never to "today": a tab left open for days
+        // must keep saving onto the days it displays.
+        $startFrom = $this->startDate((string) $request->query->get('from', ''));
         $plannedDays = $menuService->getMenuDays($menu, $startFrom);
 
         $form = $this->createForm(PlanningType::class, ['days' => $plannedDays], [
-            'action' => $this->generateUrl('menu_home', ['offset' => $offset]),
+            'action' => $this->generateUrl('menu_home', ['from' => $startFrom->format('Y-m-d')]),
         ]);
         $form->handleRequest($request);
 
@@ -59,7 +59,7 @@ class MenuController extends AbstractController
                     return new Response('', Response::HTTP_NO_CONTENT);
                 }
 
-                return $this->redirectToRoute('menu_home', ['offset' => $offset], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('menu_home', ['from' => $startFrom->format('Y-m-d')], Response::HTTP_SEE_OTHER);
             }
 
             if ($request->isXmlHttpRequest()) {
@@ -69,8 +69,26 @@ class MenuController extends AbstractController
 
         return $this->render('menu/index.html.twig', [
             'form' => $form,
-            'offset' => $offset,
+            'from' => $startFrom,
+            'today' => new \DateTime('today'),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * "from" as Y-m-d, today when missing or invalid, limited to about one year around today.
+     */
+    private function startDate(string $from): \DateTime
+    {
+        $today = new \DateTime('today');
+        $date = \DateTime::createFromFormat('!Y-m-d', $from);
+        if ($date === false || $date->format('Y-m-d') !== $from) {
+            return $today;
+        }
+
+        $min = (clone $today)->modify(sprintf('-%d days', self::MAX_OFFSET));
+        $max = (clone $today)->modify(sprintf('+%d days', self::MAX_OFFSET));
+
+        return max($min, min($max, $date));
     }
 
     /**

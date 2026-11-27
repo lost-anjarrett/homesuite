@@ -5,11 +5,11 @@
 
 {% block body %}
     <nav class="pager" aria-label="Change week">
-        <a href="{{ path('menu_home', {offset: offset - 7}) }}" aria-label="One week back">{{ icon('backwards', 16) }}</a>
-        <a href="{{ path('menu_home', {offset: offset - 1}) }}" aria-label="One day back">{{ icon('caret-left', 16) }}</a>
-        <a href="{{ path('menu_home') }}" class="{{ offset == 0 ? 'is-active' }}">today</a>
-        <a href="{{ path('menu_home', {offset: offset + 1}) }}" aria-label="One day forward">{{ icon('play', 16) }}</a>
-        <a href="{{ path('menu_home', {offset: offset + 7}) }}" aria-label="One week forward">{{ icon('forwards', 16) }}</a>
+        <a href="{{ path('menu_home', {from: from|date_modify('-7 days')|date('Y-m-d')}) }}" aria-label="One week back">{{ icon('backwards', 16) }}</a>
+        <a href="{{ path('menu_home', {from: from|date_modify('-1 day')|date('Y-m-d')}) }}" aria-label="One day back">{{ icon('caret-left', 16) }}</a>
+        <a href="{{ path('menu_home') }}" class="{{ from == today ? 'is-active' }}">today</a>
+        <a href="{{ path('menu_home', {from: from|date_modify('+1 day')|date('Y-m-d')}) }}" aria-label="One day forward">{{ icon('play', 16) }}</a>
+        <a href="{{ path('menu_home', {from: from|date_modify('+7 days')|date('Y-m-d')}) }}" aria-label="One week forward">{{ icon('forwards', 16) }}</a>
     </nav>
 
     {{ form_start(form, {attr: {
