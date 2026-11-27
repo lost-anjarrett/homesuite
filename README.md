@@ -2,7 +2,7 @@
 
 Home web app: week menu planning, freezer inventory, recipe notebook.
 
-Symfony 7.4 LTS, PHP 8.4, MySQL, Twig, AssetMapper + Stimulus + Turbo (no Node.js build).
+Symfony 7.4 LTS, PHP 8.4, MariaDB, Twig, AssetMapper + Stimulus + Turbo (no Node.js build).
 
 ## Development (Docker)
 
@@ -16,7 +16,7 @@ docker compose exec php bin/console doctrine:migrations:migrate -n
 | Service | URL |
 |---|---|
 | App | http://localhost:8000 |
-| MySQL (from PhpStorm) | `localhost:3307`, user `app` / `app`, db `homesuite` |
+| MariaDB (from PhpStorm) | `localhost:3307`, user `app` / `app`, db `homesuite` |
 | Mailpit (emails sent by the app) | http://localhost:8025 |
 
 `vendor/` and `var/` live in Docker volumes: reading them through the Windows bind mount made every
@@ -41,7 +41,7 @@ On first login you are asked to create your house.
 
 ```bash
 # once: test database
-docker compose exec database mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS homesuite_test; GRANT ALL ON \`homesuite_test%\`.* TO 'app'@'%';"
+docker compose exec database mariadb -uroot -proot -e "CREATE DATABASE IF NOT EXISTS homesuite_test; GRANT ALL ON \`homesuite_test%\`.* TO 'app'@'%';"
 docker compose exec -e APP_ENV=test php bin/console doctrine:migrations:migrate -n
 
 docker compose exec php bin/phpunit

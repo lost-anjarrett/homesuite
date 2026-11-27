@@ -15,19 +15,23 @@ algorithm the next time its owner logs in.
 ## Requirements
 
 - PHP 8.4 with extensions `pdo_mysql`, `intl`, `ctype`, `iconv`
-- MySQL 5.7.8+ or MariaDB 10.2+ (JSON column support). Set `serverVersion` in `DATABASE_URL` to the real version.
+- MariaDB 10.2.7+ (JSON column support). Production runs MariaDB; development uses the same engine
+  (`compose.yaml`, version set with `MARIADB_VERSION`). The procedure below was rehearsed on MariaDB 10.11.19, the production version.
+- `DATABASE_URL` must name the real server version with the `-MariaDB` suffix, e.g.
+  `serverVersion=10.11.19-MariaDB`. Without the suffix Doctrine assumes MySQL and generates wrong SQL.
+  Find the version with `SELECT VERSION();` in the host's phpMyAdmin.
 - Composer 2. Node.js is no longer needed.
 
 ## Procedure
 
 ```bash
-# 0. Back up the database first
-mysqldump --single-transaction homesuite > homesuite-before-7.4.sql
+# 0. Back up the database first (or use "Export" in the host's phpMyAdmin)
+mariadb-dump --single-transaction homesuite > homesuite-before-7.4.sql
 
 # 1. Deploy the code, then set the environment (in .env.local or real env vars)
 #    APP_ENV=prod
 #    APP_SECRET=<new random value: php -r "echo bin2hex(random_bytes(16));">
-#    DATABASE_URL="mysql://USER:PASS@HOST:3306/homesuite?serverVersion=8.0.36&charset=utf8mb4"
+#    DATABASE_URL="mysql://USER:PASS@HOST:3306/homesuite?serverVersion=10.11.19-MariaDB&charset=utf8mb4"
 #    MAILER_DSN=...   (null://null until user admin emails are used)
 
 composer install --no-dev --optimize-autoloader
