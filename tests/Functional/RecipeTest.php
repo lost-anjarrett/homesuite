@@ -13,7 +13,7 @@ final class RecipeTest extends AppWebTestCase
         $type = $this->em()->getRepository(RecipeType::class)->findOneBy(['name' => 'main']);
 
         $this->client->request('GET', '/recipes/add');
-        $this->client->submitForm('Add', [
+        $this->client->submitForm('Ajouter', [
             'recipe[title]' => 'Gratin dauphinois',
             'recipe[type]' => $type->getId(),
             'recipe[details]' => '',
@@ -21,7 +21,7 @@ final class RecipeTest extends AppWebTestCase
 
         self::assertResponseRedirects('/recipes/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.items', 'Gratin dauphinois');
+        self::assertSelectorTextContains('.item-list', 'Gratin dauphinois');
     }
 
     public function testOtherHouseCannotEditMyRecipe(): void

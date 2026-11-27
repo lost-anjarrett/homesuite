@@ -1,0 +1,159 @@
+# Interface texts, English. ICU message format: plurals with {count, plural, ...}.
+nav.main: Main navigation
+nav.menu: Menu
+nav.freezer: Freezer
+nav.recipes: Recipes
+nav.house: Home
+
+action.add: Add
+action.cancel: Cancel
+action.create: Create
+action.delete: Delete
+action.rename: Rename
+action.save: Save
+
+freezer.summary: "{items, plural, =0 {No items} one {# item} other {# items}} · {racks, plural, one {# rack} other {# racks}}"
+freezer.add_item: Add an item
+freezer.freezers: Freezers
+freezer.racks: Racks
+freezer.to_eat_soon: "{count, plural, one {<strong>1 item</strong> to eat soon} other {<strong># items</strong> to eat soon}}, all racks"
+freezer.to_eat_soon_title: To eat soon, all racks
+freezer.nothing_soon: Nothing urgent to eat.
+freezer.rack_empty: This rack is empty.
+freezer.quantity_hint: At 0 the item leaves the freezer. Tap an item to edit it or move it to another rack.
+freezer.manage_racks: Manage racks
+freezer.expired_since: "{days, plural, =0 {expired today} one {expired 1 day ago} other {expired # days ago}}"
+freezer.expires_in: "{days, plural, =0 {eat today} one {tomorrow} other {in # days}}"
+freezer.less: "One less: {item}"
+freezer.more: "One more: {item}"
+freezer.none: No freezer yet.
+freezer.new: New freezer
+freezer.name: Name
+freezer.name_placeholder: e.g. Garage freezer
+freezer.new_hint: A first rack is created, you can add more.
+
+item.new_title: New item
+item.edit_title: Edit item
+item.description: Description
+item.description_placeholder: What is it?
+item.suggestions_hint: Items you froze before are suggested as you type.
+item.category: Category
+item.category_placeholder: Choose
+item.quantity: Quantity
+item.unit: Unit
+item.less: Less
+item.more: More
+item.zero_hint: At 0 the item leaves the freezer.
+item.rack: Rack
+item.expiry: Best before
+item.expiry_hint: "Set from the category: about {days} days in the freezer."
+item.add_another: Add another one after
+item.add_another_hint: "Handy when unpacking groceries: the form stays open."
+item.remove: Take out of the freezer
+item.remove_confirm: Take this item out of the freezer?
+
+rack.manage_title: Racks
+rack.name: Rack name
+rack.default_name: "Rack {number}"
+rack.item_count: "{count, plural, =0 {Empty} one {1 item} other {# items}}"
+rack.add_title: Add a rack
+rack.add: Add the rack
+rack.delete_confirm: "Delete the rack \"{rack}\"?"
+rack.delete_hint: Only a rack that never held an item can be deleted, to keep the history.
+
+flash.freezer_created: Freezer created. Give its racks a name.
+flash.rack_added: Rack added.
+flash.rack_renamed: Rack renamed.
+flash.rack_name_invalid: The rack name cannot be empty.
+flash.rack_not_empty: This rack cannot be deleted.
+flash.rack_deleted: Rack deleted.
+flash.item_added: "\"{item}\" added to {rack}."
+flash.item_updated: Item updated.
+flash.item_removed: Item taken out of the freezer.
+
+unit.persons: servings
+unit.grams: g
+unit.milliliters: ml
+unit.percents: "%"
+unit.units: units
+
+"category.bread": Bread
+"category.cooked meal": Cooked meal
+"category.fruit / veg.": Fruit and vegetables
+"category.meat (chicken)": Poultry
+"category.meat (pork,lamb,veal)": Pork, lamb, veal
+"category.meat (beef,poultry)": Beef
+"category.ground meat": Ground meat
+"category.fish, crustacean": Fish, shellfish
+"category.pastry": Pastry
+"category.cake": Cake
+"category.cheese, butter": Cheese, butter
+
+house.habitants: People
+house.settings: Settings
+house.language: Language
+house.logout: Log out
+flash.house_created: Welcome home!
+house.new_title: Your house
+house.new_intro: "Give your house a name: you will then be able to plan meals and track what is in the freezer."
+house.name: House name
+house.name_placeholder: e.g. Casa de Popol
+house.create: Create my house
+flash.house_renamed: House renamed.
+flash.freezer_renamed: Freezer renamed.
+flash.name_invalid: The name cannot be empty.
+freezer.rename_hint: The freezer name, shown at the top of its page.
+form.name: Name
+
+login.title: Sign in
+login.email: Email
+login.password: Password
+login.remember_me: Remember me
+login.submit: Sign in
+
+meal.breakfast: Morning
+meal.lunch: Noon
+meal.dinner: Evening
+
+menu.change_week: Change week
+menu.previous_week: Previous week
+menu.next_week: Next week
+menu.week_of: "Week of {date}"
+menu.week_range: "{start} to {end}"
+menu.back_to_this_week: Back to this week
+menu.today: Today
+menu.add: + Add
+menu.notes_and_recipe: Notes and recipe
+menu.notes_and_recipe_for: "Notes and recipe, {meal} on {day}"
+menu.notes: Notes
+menu.recipe_url: Recipe link
+menu.open_recipe: Open the recipe
+menu.saving: Saving...
+menu.saved: Saved
+menu.not_saved: "Not saved! Retried at your next edit."
+menu.invalid: Not saved, fix the field in red.
+menu.leave_unsaved: "Some changes are not saved yet. Leave anyway?"
+menu.needs_javascript: The menu needs JavaScript to save your changes.
+
+recipe.count: "{count, plural, =0 {No recipes} one {1 recipe} other {# recipes}}"
+recipe.add: Add a recipe
+recipe.none: No recipe yet.
+recipe.new_title: New recipe
+recipe.edit_title: Edit recipe
+recipe.title: Title
+recipe.type: Type
+recipe.type_placeholder: Choose a type
+recipe.details: Description
+recipe.url: Link to the recipe
+recipe.comments: Comments
+recipe.comments_placeholder: "e.g. reduce sugar by 20% when adding dried fruit"
+recipe.open: Open the recipe
+flash.recipe_added: Recipe saved.
+flash.recipe_updated: Recipe updated.
+
+recipe_type.starter: Starter
+recipe_type.main: Main course
+recipe_type.dessert: Dessert
+recipe_type.salad: Salad
+recipe_type.appetizers: Appetizers
+recipe_type.soup: Soup

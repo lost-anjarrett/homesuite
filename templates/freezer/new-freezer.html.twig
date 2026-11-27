@@ -1,12 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New freezer{% endblock %}
+{% block title %}{{ 'freezer.new'|trans }}{% endblock %}
 
 {% block body %}
     <div class="card">
         {{ form_start(form, {attr: {class: 'form'}}) }}
-            {{ form_row(form.name, {attr: {placeholder: 'e.g. Kitchen freezer', autofocus: true}}) }}
-            <button type="submit" class="btn btn--primary btn--block">Create</button>
+            {{ form_row(form.name, {label: 'freezer.name', attr: {placeholder: 'freezer.name_placeholder'|trans, autofocus: true}}) }}
+            <p class="hint">{{ 'freezer.new_hint'|trans }}</p>
+            <button type="submit" class="btn btn--primary btn--block">{{ 'action.create'|trans }}</button>
         {{ form_end(form) }}
     </div>
 {% endblock %}

@@ -1,34 +1,99 @@
 {% extends 'base.html.twig' %}
 {% from '_icons.html.twig' import icon %}
 
-{% block title %}{{ title }}{% endblock %}
+{% set is_new = item.id is null %}
+{% block title %}{{ (is_new ? 'item.new_title' : 'item.edit_title')|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head page-head--form">
+        <a href="{{ path('freezer_freezer', {id: freezer.id, rack: item.rack ? item.rack.id}) }}" class="btn btn--link">{{ 'action.cancel'|trans }}</a>
+        <h1>{{ block('title') }}</h1>
+        <span style="width:72px"></span>
+    </header>
+{% endblock %}
 
 {% block body %}
-    <div class="card">
-        {{ form_start(form, {attr: {class: 'form', 'data-controller': 'expiry-date'}}) }}
-            {{ form_row(form.category, {attr: {'data-expiry-date-target': 'category', 'data-action': 'expiry-date#update'}}) }}
-            {{ form_row(form.description) }}
-            {{ form_row(form.dateExpiry, {attr: {'data-expiry-date-target': 'date'}}) }}
-            <div class="field-group">
-                {{ form_row(form.quantity) }}
-                {{ form_row(form.unit) }}
+    {{ form_start(form, {attr: {class: 'form', 'data-controller': 'expiry-date quantity-step', novalidate: 'novalidate'}}) }}
+        <div>
+            <div class="group">
+                <div class="cell cell__big">
+                    {{ form_label(form.description, null, {label_attr: {class: 'visually-hidden'}}) }}
+                    {{ form_widget(form.description, {attr: {placeholder: 'item.description_placeholder'|trans}}) }}
+                </div>
+                {{ form_errors(form.description) }}
             </div>
-            {% if form.freezer is defined %}
-                {{ form_row(form.freezer) }}
+            {% if suggestions is not empty %}
+                <datalist id="item-suggestions">
+                    {% for suggestion in suggestions %}<option value="{{ suggestion }}"></option>{% endfor %}
+                </datalist>
+                <p class="hint" style="margin-top:6px">{{ 'item.suggestions_hint'|trans }}</p>
             {% endif %}
-            {{ form_rest(form) }}
-            <div class="actions">
-                <a href="{{ path('freezer_freezer', {id: freezer.id}) }}" class="btn">Cancel</a>
-                <button type="submit" class="btn btn--primary">{{ item.id ? 'Save' : 'Add' }}</button>
-            </div>
-        {{ form_end(form) }}
+        </div>
 
-        {% if item.id and is_granted('HOUSE_MEMBER', item) %}
-            <form action="{{ path('freezer_item_remove', {id: item.id}) }}" method="post" class="danger-zone"
-                  data-turbo-confirm="Remove this item from the freezer?">
-                <input type="hidden" name="_token" value="{{ csrf_token('remove-item-' ~ item.id) }}">
-                <button type="submit" class="btn btn--danger btn--block">{{ icon('trash', 16) }} Remove from freezer</button>
-            </form>
+        <div class="group">
+            <div class="cell">
+                {{ form_label(form.category) }}
+                {{ form_widget(form.category, {attr: {'data-expiry-date-target': 'category', 'data-action': 'expiry-date#update'}}) }}
+            </div>
+            {{ form_errors(form.category) }}
+            <div class="cell">
+                {{ form_label(form.quantity) }}
+                <span style="display:flex;align-items:center;gap:8px">
+                    <span class="stepper">
+                        <button type="button" class="stepper__btn" data-action="quantity-step#down" aria-label="{{ 'item.less'|trans }}">{{ icon('minus', 16) }}</button>
+                        {{ form_widget(form.quantity, {attr: {'data-quantity-step-target': 'input'}}) }}
+                        <button type="button" class="stepper__btn" data-action="quantity-step#up" aria-label="{{ 'item.more'|trans }}">{{ icon('plus', 16) }}</button>
+                    </span>
+                    {{ form_label(form.unit, null, {label_attr: {class: 'visually-hidden'}}) }}
+                    {{ form_widget(form.unit, {attr: {'data-quantity-step-target': 'unit', style: 'max-width:none'}}) }}
+                </span>
+            </div>
+            {{ form_errors(form.quantity) }}
+            {% if not is_new %}<p class="hint" style="padding:0 16px 10px">{{ 'item.zero_hint'|trans }}</p>{% endif %}
+            <div class="cell">
+                <span class="cell__label" id="rack-label">{{ form.rack.vars.label|trans }}</span>
+                <div class="segmented segmented--compact" role="radiogroup" aria-labelledby="rack-label">
+                    {% for choice in form.rack %}
+                        {{ form_widget(choice, {attr: {class: 'visually-hidden'}}) }}
+                        <label for="{{ choice.vars.id }}" class="segmented__item">{{ choice.vars.label }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+            {{ form_errors(form.rack) }}
+        </div>
+
+        <div>
+            <div class="group">
+                <div class="cell">
+                    {{ form_label(form.dateExpiry) }}
+                    {{ form_widget(form.dateExpiry, {attr: {'data-expiry-date-target': 'date'}}) }}
+                </div>
+                {{ form_errors(form.dateExpiry) }}
+            </div>
+            <p class="hint" style="margin-top:6px" data-expiry-date-target="hint" data-template="{{ 'item.expiry_hint'|trans({days: '__DAYS__'}) }}"></p>
+        </div>
+
+        {% if form.addAnother is defined %}
+            <div>
+                <div class="group">
+                    <div class="cell">
+                        {{ form_label(form.addAnother) }}
+                        <span class="switch">{{ form_widget(form.addAnother) }}<span></span></span>
+                    </div>
+                </div>
+                <p class="hint" style="margin-top:6px">{{ 'item.add_another_hint'|trans }}</p>
+            </div>
         {% endif %}
-    </div>
+
+        {{ form_rest(form) }}
+        <button type="submit" class="btn btn--primary btn--block">{{ (is_new ? 'action.add' : 'action.save')|trans }}</button>
+    {{ form_end(form) }}
+
+    {% if not is_new and is_granted('HOUSE_MEMBER', item) %}
+        <form action="{{ path('freezer_item_remove', {id: item.id}) }}" method="post" class="danger-zone"
+              data-turbo-confirm="{{ 'item.remove_confirm'|trans }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('remove-item-' ~ item.id) }}">
+            <button type="submit" class="btn btn--danger btn--block">{{ icon('trash', 16) }} {{ 'item.remove'|trans }}</button>
+        </form>
+    {% endif %}
 {% endblock %}

@@ -4,131 +4,209 @@ namespace App\Tests\Functional;
 
 use App\Entity\Day;
 use App\Entity\Meal;
+use App\Entity\User;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class MenuTest extends AppWebTestCase
 {
-    public function testMenuIsCreatedOnFirstVisitAndShowsEightDays(): void
+    public function testWeekRunsFromMondayToSunday(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
 
-        $this->client->request('GET', '/menu/');
+        $crawler = $this->client->request('GET', '/menu/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount(8, 'section.day');
+        self::assertSelectorCount(7, 'section.day');
         self::assertSelectorExists('.day--today');
+        $monday = new \DateTime('monday this week');
+        self::assertSame('day-'.$monday->format('Y-m-d'), $crawler->filter('section.day h2')->first()->attr('id'));
+        self::assertSelectorTextContains('.week-pager', 'Semaine du');
+        self::assertSelectorTextContains('.day', 'Lundi');
+        self::assertSelectorTextContains('.meal', 'Matin');
     }
 
-    public function testInvalidOffsetDoesNotCrash(): void
+    public function testAnyDateShowsItsWeek(): void
+    {
+        $this->client->loginUser($this->createUser('me@example.com'));
+        $wednesday = new \DateTime('wednesday next week');
+
+        $crawler = $this->client->request('GET', '/menu/?from='.$wednesday->format('Y-m-d'));
+
+        $monday = (clone $wednesday)->modify('monday this week');
+        self::assertSame('day-'.$monday->format('Y-m-d'), $crawler->filter('section.day h2')->first()->attr('id'));
+        self::assertSelectorNotExists('.day--today');
+        self::assertSelectorTextContains('main', 'Revenir à cette semaine');
+    }
+
+    public function testInvalidDateFallsBackToThisWeek(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
 
         $this->client->request('GET', '/menu/?from=tomorrow%20or%20never');
 
         self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.day--today');
     }
 
-    public function testAutosaveStoresMealsIncludingNotesOnlyMeals(): void
+    public function testSaveOneField(): void
     {
         $me = $this->createUser('me@example.com');
         $this->client->loginUser($me);
+        $token = $this->token();
+        $tuesday = (new \DateTime('monday this week'))->modify('+1 day')->format('Y-m-d');
 
-        $crawler = $this->client->request('GET', '/menu/');
-        $form = $crawler->filter('form[name=planning]')->form();
-        $form['planning[days][0][meals][1][description]'] = 'Pasta';
-        // Day 1 only gets a note, no description: it must not be dropped
-        $form['planning[days][1][meals][2][notes]'] = 'Defrost the fish';
+        $this->save($token, $tuesday, 'lunch', 'description', '  Pasta  ');
 
-        $this->client->submit($form, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         self::assertResponseStatusCodeSame(204);
+        $meal = $this->meal($tuesday, 'lunch');
+        self::assertSame('Pasta', $meal->getDescription());
+        self::assertSame($me->getId(), $meal->getCreator()->getId());
 
-        $this->em()->clear();
-        $meals = $this->em()->getRepository(Meal::class)->findAll();
-        $values = array_map(static fn (Meal $m) => [$m->getType(), $m->getDescription(), $m->getNotes(), $m->getCreator()?->getId()], $meals);
-
-        self::assertContains(['lunch', 'Pasta', null, $me->getId()], $values);
-        self::assertContains(['dinner', null, 'Defrost the fish', $me->getId()], $values);
-        self::assertCount(2, $this->em()->getRepository(Day::class)->findAll(), 'empty days are not stored');
+        // Shown back on the page
+        $this->client->request('GET', '/menu/');
+        self::assertSelectorExists("#meal-$tuesday-lunch[value=Pasta]");
     }
 
     /**
-     * Regression: after any regular form submit, the browser's CSRF helper has used a cookie token, and Symfony
-     * then requires one on every POST of the session. Autosave must send it too (autosave_controller.js).
+     * Two people on the same week: each save only touches its own field.
      */
-    public function testAutosaveAfterARegularFormSubmitNeedsTheCookieToken(): void
+    public function testConcurrentEditsOfDifferentFieldsAreBothKept(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
+        $token = $this->token();
+        $today = (new \DateTime('today'))->format('Y-m-d');
 
-        // A regular form submit, done the way csrf_protection_controller.js does it
-        $crawler = $this->client->request('GET', '/freezer/new');
-        $form = $crawler->selectButton('Create')->form(['name[name]' => 'Garage']);
-        $this->submitWithCookieToken($form);
-        self::assertResponseRedirects();
+        $this->save($token, $today, 'dinner', 'description', 'Soup');
+        $this->save($token, $today, 'dinner', 'notes', 'Defrost the bread');
+        $this->save($token, $today, 'lunch', 'description', 'Salad');
 
-        $crawler = $this->client->request('GET', '/menu/');
-        $form = $crawler->filter('form[name=planning]')->form();
-        $form['planning[days][0][meals][1][description]'] = 'Pasta';
-
-        // What the first autosave version sent: refused
-        $this->client->submit($form, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
-        self::assertResponseStatusCodeSame(422);
-
-        // With the cookie token, as autosave now does
-        $this->submitWithCookieToken($form, ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
-        self::assertResponseStatusCodeSame(204);
+        $dinner = $this->meal($today, 'dinner');
+        self::assertSame('Soup', $dinner->getDescription());
+        self::assertSame('Defrost the bread', $dinner->getNotes());
+        self::assertSame('Salad', $this->meal($today, 'lunch')->getDescription());
+        self::assertCount(1, $this->em()->getRepository(Day::class)->findAll());
     }
 
-    private function submitWithCookieToken(\Symfony\Component\DomCrawler\Form $form, array $server = []): void
-    {
-        $token = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
-        foreach ($form->all() as $name => $field) {
-            if (str_ends_with($name, '[_token]')) {
-                $field->setValue($token);
-            }
-        }
-        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('csrf-token_'.$token, 'csrf-token'));
-        $this->client->submit($form, [], $server);
-    }
-
-    /**
-     * Regression: the page was tied to "today + offset", so a tab opened on Monday and saved on Thursday
-     * wrote Monday's meals onto Thursday.
-     */
     public function testTabLeftOpenForDaysSavesOntoTheDaysItShows(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
-        $monday = new \DateTime('today -3 days');
+        $monday = (new \DateTime('monday last week'))->format('Y-m-d');
 
-        // The tab was opened 3 days ago: its form posts to that start date
-        $crawler = $this->client->request('GET', '/menu/?from='.$monday->format('Y-m-d'));
-        $form = $crawler->filter('form[name=planning]')->form();
-        self::assertStringContainsString('from='.$monday->format('Y-m-d'), $form->getUri());
-        $form['planning[days][0][meals][2][description]'] = 'Soup';
+        // The page of last week, opened then: its fields carry their own dates
+        $crawler = $this->client->request('GET', '/menu/?from='.$monday);
+        $field = $crawler->filter('input[data-field=description]')->first();
+        self::assertSame($monday, $field->attr('data-date'));
 
-        $this->client->submit($form, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
-        self::assertResponseStatusCodeSame(204);
+        $this->save($this->token($crawler), $field->attr('data-date'), $field->attr('data-type'), 'description', 'Soup');
 
-        $this->em()->clear();
         $days = $this->em()->getRepository(Day::class)->findAll();
         self::assertCount(1, $days);
-        self::assertSame($monday->format('Y-m-d'), $days[0]->getDate()->format('Y-m-d'));
+        self::assertSame($monday, $days[0]->getDate()->format('Y-m-d'));
     }
 
-    public function testInvalidRecipeUrlIsRejected(): void
+    public function testEmptyingAFieldClearsIt(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
+        $token = $this->token();
+        $today = (new \DateTime('today'))->format('Y-m-d');
 
-        $crawler = $this->client->request('GET', '/menu/');
-        $form = $crawler->filter('form[name=planning]')->form();
-        $form['planning[days][0][meals][0][recipeUrl]'] = 'azerty';
+        $this->save($token, $today, 'lunch', 'description', 'Pasta');
+        $this->save($token, $today, 'lunch', 'description', '   ');
 
-        $this->client->submit($form, [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        self::assertNull($this->meal($today, 'lunch')->getDescription());
+    }
 
+    public function testRecipeUrlGetsHttpsAndIsValidated(): void
+    {
+        $this->client->loginUser($this->createUser('me@example.com'));
+        $token = $this->token();
+        $today = (new \DateTime('today'))->format('Y-m-d');
+
+        $this->save($token, $today, 'dinner', 'recipeUrl', 'www.marmiton.org/soupe');
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame('https://www.marmiton.org/soupe', $this->meal($today, 'dinner')->getRecipeUrl());
+
+        $this->save($token, $today, 'dinner', 'recipeUrl', 'azerty');
         self::assertResponseStatusCodeSame(422);
-        $errors = json_decode($this->client->getResponse()->getContent(), true)['errors'];
-        // Keyed by the id of the field in the page, so the script can show the message under it
-        $fieldId = $crawler->filter('[name="planning[days][0][meals][0][recipeUrl]"]')->attr('id');
-        self::assertSame(['planning_days_0_meals_0_recipeUrl'], array_keys($errors));
-        self::assertSame('planning_days_0_meals_0_recipeUrl', $fieldId);
-        self::assertStringContainsString('not a web address', $errors[$fieldId][0]);
+        self::assertStringContainsString("n'est pas une adresse web", json_decode($this->client->getResponse()->getContent(), true)['error']);
+        self::assertSame('https://www.marmiton.org/soupe', $this->meal($today, 'dinner')->getRecipeUrl(), 'invalid value not stored');
+    }
+
+    public function testBadRequestsAreRefused(): void
+    {
+        $this->client->loginUser($this->createUser('me@example.com'));
+        $token = $this->token();
+        $today = (new \DateTime('today'))->format('Y-m-d');
+
+        $this->save($token, $today, 'brunch', 'description', 'x');
+        self::assertResponseStatusCodeSame(400);
+        $this->save($token, $today, 'lunch', 'creator', 'x');
+        self::assertResponseStatusCodeSame(400);
+        $this->save($token, '2001-01-01', 'lunch', 'description', 'x');
+        self::assertResponseStatusCodeSame(400);
+        $this->save('forged', $today, 'lunch', 'description', 'x');
+        self::assertResponseStatusCodeSame(403);
+
+        self::assertCount(0, $this->em()->getRepository(Meal::class)->findAll());
+    }
+
+    public function testEachHouseWritesInItsOwnMenu(): void
+    {
+        $other = $this->createUser('other@example.com', 'Other house');
+        $this->client->loginUser($this->createUser('me@example.com'));
+        $today = (new \DateTime('today'))->format('Y-m-d');
+
+        $this->save($this->token(), $today, 'lunch', 'description', 'Mine');
+
+        $this->em()->clear();
+        $day = $this->em()->getRepository(Day::class)->findAll()[0];
+        self::assertNotSame($this->em()->find(User::class, $other->getId())->getHouse()->getId(), $day->getMenu()->getHouse()->getId());
+    }
+
+    public function testEnglishInterface(): void
+    {
+        $user = $this->createUser('me@example.com');
+        $user->setLocale('en');
+        $this->em()->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/menu/');
+
+        self::assertSelectorTextContains('.week-pager', 'Week of');
+        self::assertSelectorTextContains('.day', 'Monday');
+        self::assertSelectorTextContains('.meal', 'Morning');
+    }
+
+    private function token(?Crawler $crawler = null): string
+    {
+        $crawler ??= $this->client->request('GET', '/menu/');
+
+        return $crawler->filter('[data-meal-save-token-value]')->attr('data-meal-save-token-value');
+    }
+
+    private function save(string $token, string $date, string $type, string $field, string $value): void
+    {
+        $this->client->request('POST', '/menu/meal', [
+            '_token' => $token,
+            'date' => $date,
+            'type' => $type,
+            'field' => $field,
+            'value' => $value,
+        ], server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+    }
+
+    private function meal(string $date, string $type): Meal
+    {
+        $this->em()->clear();
+        foreach ($this->em()->getRepository(Day::class)->findAll() as $day) {
+            if ($day->getDate()->format('Y-m-d') === $date) {
+                foreach ($day->getMeals() as $meal) {
+                    if ($meal->getType() === $type) {
+                        return $meal;
+                    }
+                }
+            }
+        }
+        self::fail("No $type meal on $date");
     }
 }

@@ -1,6 +1,6 @@
 # Upgrading production from the Symfony 4.3 version
 
-The 7.4 version keeps the same database: same tables, same data. Two things change and need a
+The 7.4 version keeps all the data. These changes happen on the first deployment, the first one needs a
 one-time manual step on the production server:
 
 1. **Migration metadata table.** Doctrine Migrations 2.2 (Symfony 4.3 app) recorded executed migrations in
@@ -8,6 +8,9 @@ one-time manual step on the production server:
    with class names (`DoctrineMigrations\Version20190907170030`). Without the step below, `migrate`
    would replay every migration from the first `CREATE TABLE` and fail.
 2. **`user.roles` column.** Converted from PHP-serialized text to JSON by migration `Version20261127120000`.
+3. **Freezers become racks** (`Version20261128090000`, not reversible). Each existing freezer becomes a rack
+   with the same id, inside one new freezer per house named "Congélateur"; items stay in their rack.
+   Rename the freezer and racks afterwards from Freezer > Manage racks if needed.
 
 Passwords need nothing: the old argon2i hashes still verify, and each one is rehashed with the current
 algorithm the next time its owner logs in.
@@ -42,9 +45,9 @@ php bin/console doctrine:migrations:sync-metadata-storage -n
 php bin/console doctrine:migrations:version --add -n \
     --range-from='DoctrineMigrations\Version20190907170030' \
     --range-to='DoctrineMigrations\Version20241020174959'
-php bin/console doctrine:migrations:status        # expect: 12 executed, 1 new
+php bin/console doctrine:migrations:status        # expect: 12 executed, the new ones listed as new
 
-# 3. Run the remaining migration (roles to JSON)
+# 3. Run the remaining migrations (roles to JSON, freezers to racks, user language)
 php bin/console doctrine:migrations:migrate -n
 php bin/console doctrine:schema:validate          # only "DROP TABLE migration_versions" may differ
 

@@ -1,7 +1,15 @@
 {% extends 'base.html.twig' %}
 {% from '_icons.html.twig' import icon %}
 
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ (recipe.id ? 'recipe.edit_title' : 'recipe.new_title')|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head page-head--form">
+        <a href="{{ path('recipe_home') }}" class="btn btn--link">{{ 'action.cancel'|trans }}</a>
+        <h1>{{ block('title') }}</h1>
+        <span style="width:72px"></span>
+    </header>
+{% endblock %}
 
 {% block body %}
     <div class="card">
@@ -11,14 +19,11 @@
             {{ form_row(form.details) }}
             {{ form_row(form.url) }}
             {% if recipe.url %}
-                <p><a href="{{ recipe.url }}" target="_blank" rel="noopener noreferrer">{{ icon('link', 16) }} Open the recipe</a></p>
+                <p><a href="{{ recipe.url }}" target="_blank" rel="noopener noreferrer">{{ icon('link', 16) }} {{ 'recipe.open'|trans }}</a></p>
             {% endif %}
             {{ form_row(form.comments) }}
             {{ form_rest(form) }}
-            <div class="actions">
-                <a href="{{ path('recipe_home') }}" class="btn">Cancel</a>
-                <button type="submit" class="btn btn--primary">{{ recipe.id ? 'Save' : 'Add' }}</button>
-            </div>
+            <button type="submit" class="btn btn--primary btn--block">{{ (recipe.id ? 'action.save' : 'action.add')|trans }}</button>
         {{ form_end(form) }}
     </div>
 {% endblock %}

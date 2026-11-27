@@ -1,0 +1,8 @@
+# Messages of the application's own constraints (Symfony's built-in ones are already translated)
+"Choose a category.": Choisissez une catégorie.
+"Choose a rack.": Choisissez un tiroir.
+"Choose a valid unit.": Choisissez une unité valide.
+"Choose a type.": Choisissez un type.
+"There is already an account with this email.": Un compte existe déjà avec cet e-mail.
+"Cannot plan same day multiple times": Ce jour est déjà planifié.
+"This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/...": "Ce n'est pas une adresse web. Collez le lien de la page de la recette, ex. https://www.marmiton.org/..."

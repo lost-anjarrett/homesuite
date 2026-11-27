@@ -1,0 +1,8 @@
+# Own constraint messages, English (needed: missing ones would fall back to French)
+"Choose a category.": "Choose a category."
+"Choose a rack.": "Choose a rack."
+"Choose a valid unit.": "Choose a valid unit."
+"Choose a type.": "Choose a type."
+"There is already an account with this email.": "There is already an account with this email."
+"Cannot plan same day multiple times": "Cannot plan same day multiple times"
+"This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/...": "This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/..."

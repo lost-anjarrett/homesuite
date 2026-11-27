@@ -4,29 +4,103 @@ namespace App\Controller;
 
 use App\Entity\Menu;
 use App\Entity\User;
-use App\Form\PlanningType;
 use App\Service\MenuService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/menu', name: 'menu_')]
 class MenuController extends AbstractController
 {
     /** Navigation is limited to about one year back and forth. */
-    private const MAX_OFFSET = 366;
+    private const MAX_DAYS_AWAY = 366;
 
-    #[Route('/', name: 'home', methods: ['GET', 'POST'])]
-    public function home(
+    /** Meal fields the page can save, one at a time */
+    private const FIELDS = ['description', 'notes', 'recipeUrl'];
+
+    #[Route('/', name: 'home', methods: ['GET'])]
+    public function home(Request $request, EntityManagerInterface $manager, MenuService $menuService, #[CurrentUser] User $user): Response
+    {
+        $menu = $this->menuOf($user, $manager);
+
+        // The page is tied to an absolute week, never to "today": a tab left open for days
+        // must keep saving onto the days it displays.
+        $monday = MenuService::weekStart($this->date((string) $request->query->get('from', '')) ?? new \DateTime('today'));
+
+        $days = [];
+        foreach ($menuService->getWeek($menu, $monday) as $day) {
+            $meals = [];
+            foreach (array_keys(MenuService::MEAL_TYPES) as $type) {
+                $meals[$type] = $menuService->mealOf($day, $type);
+            }
+            $days[] = ['date' => $day->getDate(), 'meals' => $meals];
+        }
+
+        return $this->render('menu/index.html.twig', [
+            'days' => $days,
+            'monday' => $monday,
+            'sunday' => (clone $monday)->modify('+6 days'),
+            'today' => new \DateTime('today'),
+            'this_week' => MenuService::weekStart(new \DateTime('today')),
+        ]);
+    }
+
+    /**
+     * Saves ONE field of ONE meal. Two people editing the same week never overwrite each other's other fields.
+     * 204 when saved, 422 with {"error": "..."} when the value is invalid.
+     */
+    #[Route('/meal', name: 'meal_save', methods: ['POST'])]
+    public function saveMeal(
         Request $request,
         EntityManagerInterface $manager,
         MenuService $menuService,
+        ValidatorInterface $validator,
         #[CurrentUser] User $user,
     ): Response {
+        $payload = $request->getPayload();
+        if (!$this->isCsrfTokenValid('menu-meal', $payload->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $date = $this->date($payload->getString('date'));
+        $type = $payload->getString('type');
+        $field = $payload->getString('field');
+        if ($date === null || !isset(MenuService::MEAL_TYPES[$type]) || !\in_array($field, self::FIELDS, true)) {
+            return new JsonResponse(['error' => 'Bad request'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $value = trim($payload->getString('value'));
+        $value = $value === '' ? null : $value;
+        if ($field === 'recipeUrl' && $value !== null && !preg_match('~^https?://~i', $value)) {
+            $value = 'https://'.$value;
+        }
+
+        $menu = $this->menuOf($user, $manager);
+        $day = $menuService->findOrCreateDay($menu, $date);
+        $meal = $menuService->mealOf($day, $type);
+        $meal->{'set'.ucfirst($field)}($value);
+        $meal->setCreator($meal->getCreator() ?? $user);
+
+        $violations = $validator->validateProperty($meal, $field);
+        if (\count($violations) > 0) {
+            $manager->detach($meal);
+
+            return new JsonResponse(['error' => $violations[0]->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $manager->persist($day);
+        $manager->flush();
+
+        return new Response('', Response::HTTP_NO_CONTENT);
+    }
+
+    private function menuOf(User $user, EntityManagerInterface $manager): Menu
+    {
         $menu = $user->getHouse()->getMenu();
         if ($menu === null) {
             $menu = new Menu();
@@ -35,87 +109,21 @@ class MenuController extends AbstractController
             $manager->flush();
         }
 
-        // The page is tied to an absolute start date, never to "today": a tab left open for days
-        // must keep saving onto the days it displays.
-        $startFrom = $this->startDate((string) $request->query->get('from', ''));
-        $plannedDays = $menuService->getMenuDays($menu, $startFrom);
-
-        $form = $this->createForm(PlanningType::class, ['days' => $plannedDays], [
-            'action' => $this->generateUrl('menu_home', ['from' => $startFrom->format('Y-m-d')]),
-        ]);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted()) {
-            if ($form->isValid()) {
-                foreach ($form->getData()['days'] as $day) {
-                    foreach ($day->getMeals() as $meal) {
-                        $meal->setCreator($meal->getCreator() ?? $user);
-                    }
-                    $manager->persist($day);
-                }
-                $manager->flush();
-
-                if ($request->isXmlHttpRequest()) {
-                    return new Response('', Response::HTTP_NO_CONTENT);
-                }
-
-                return $this->redirectToRoute('menu_home', ['from' => $startFrom->format('Y-m-d')], Response::HTTP_SEE_OTHER);
-            }
-
-            if ($request->isXmlHttpRequest()) {
-                return $this->json(['errors' => $this->collectErrors($form)], Response::HTTP_UNPROCESSABLE_ENTITY);
-            }
-        }
-
-        return $this->render('menu/index.html.twig', [
-            'form' => $form,
-            'from' => $startFrom,
-            'today' => new \DateTime('today'),
-        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        return $menu;
     }
 
     /**
-     * "from" as Y-m-d, today when missing or invalid, limited to about one year around today.
+     * A Y-m-d date within about one year around today, null otherwise.
      */
-    private function startDate(string $from): \DateTime
+    private function date(string $value): ?\DateTime
     {
-        $today = new \DateTime('today');
-        $date = \DateTime::createFromFormat('!Y-m-d', $from);
-        if ($date === false || $date->format('Y-m-d') !== $from) {
-            return $today;
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return null;
         }
 
-        $min = (clone $today)->modify(sprintf('-%d days', self::MAX_OFFSET));
-        $max = (clone $today)->modify(sprintf('+%d days', self::MAX_OFFSET));
+        $daysAway = abs((int) (new \DateTime('today'))->diff($date)->format('%r%a'));
 
-        return max($min, min($max, $date));
-    }
-
-    /**
-     * Errors keyed by the HTML id of the field they belong to ("" for errors not tied to a field),
-     * so the autosave script can show each one under its field.
-     *
-     * @return array<string, list<string>>
-     */
-    private function collectErrors(FormInterface $form): array
-    {
-        $errors = [];
-        foreach ($form->getErrors(true) as $error) {
-            $origin = $error->getOrigin();
-            $errors[$origin === null || $origin->isRoot() ? '' : $this->fieldId($origin)][] = $error->getMessage();
-        }
-
-        return $errors;
-    }
-
-    /** Same rule as Symfony's BaseType: parent id + "_" + name. */
-    private function fieldId(FormInterface $field): string
-    {
-        $names = [];
-        for ($f = $field; $f !== null; $f = $f->getParent()) {
-            $names[] = $f->getName();
-        }
-
-        return implode('_', array_reverse($names));
+        return $daysAway <= self::MAX_DAYS_AWAY ? $date : null;
     }
 }

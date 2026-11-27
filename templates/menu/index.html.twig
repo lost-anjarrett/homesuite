@@ -1,54 +1,74 @@
 {% extends 'base.html.twig' %}
 {% from '_icons.html.twig' import icon %}
 
-{% block title %}Menu{% endblock %}
+{% block title %}{{ 'nav.menu'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head">
+        <h1>{{ 'nav.menu'|trans }}</h1>
+    </header>
+
+    <nav class="week-pager" aria-label="{{ 'menu.change_week'|trans }}">
+        <a href="{{ path('menu_home', {from: monday|date_modify('-7 days')|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.previous_week'|trans }}">{{ icon('chevron-left', 18) }}</a>
+        <div class="week-pager__label">
+            <strong>{{ 'menu.week_of'|trans({date: monday|format_date(pattern: 'd MMM')}) }}</strong>
+            <span>{{ 'menu.week_range'|trans({start: monday|format_date(pattern: 'd MMM'), end: sunday|format_date(pattern: 'd MMM')}) }}</span>
+        </div>
+        <a href="{{ path('menu_home', {from: monday|date_modify('+7 days')|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.next_week'|trans }}">{{ icon('chevron-right', 18) }}</a>
+    </nav>
+    {% if monday != this_week %}
+        <p class="hint" style="text-align:center"><a href="{{ path('menu_home') }}">{{ 'menu.back_to_this_week'|trans }}</a></p>
+    {% endif %}
+{% endblock %}
 
 {% block body %}
-    <nav class="pager" aria-label="Change week">
-        <a href="{{ path('menu_home', {from: from|date_modify('-7 days')|date('Y-m-d')}) }}" aria-label="One week back">{{ icon('backwards', 16) }}</a>
-        <a href="{{ path('menu_home', {from: from|date_modify('-1 day')|date('Y-m-d')}) }}" aria-label="One day back">{{ icon('caret-left', 16) }}</a>
-        <a href="{{ path('menu_home') }}" class="{{ from == today ? 'is-active' }}">today</a>
-        <a href="{{ path('menu_home', {from: from|date_modify('+1 day')|date('Y-m-d')}) }}" aria-label="One day forward">{{ icon('play', 16) }}</a>
-        <a href="{{ path('menu_home', {from: from|date_modify('+7 days')|date('Y-m-d')}) }}" aria-label="One week forward">{{ icon('forwards', 16) }}</a>
-    </nav>
-
-    {{ form_start(form, {attr: {
-        'data-controller': 'autosave',
-        'data-action': 'change->autosave#save',
-        'data-autosave-saving-value': 'Saving...',
-        'data-autosave-saved-value': 'Saved',
-        'data-autosave-error-value': 'Not saved! Your changes will be retried at your next edit.',
-        'data-autosave-invalid-value': 'Not saved: fix the field in red, nothing is saved until then.',
-        'data-autosave-leave-value': 'Some changes are not saved yet. Leave anyway?',
-    }}) }}
-        <p class="autosave-status" data-autosave-target="status" role="status" aria-live="polite"></p>
-
-        {% for day in form.days %}
-            {% set date = day.vars.data.date %}
-            <section class="day {{ date|date('Y-m-d') == 'now'|date('Y-m-d') ? 'day--today' }}">
-                <h2 class="day__title">{{ date|date('l') }} <span>{{ date|date('M d') }}</span></h2>
-                {% for meal in day.meals %}
-                    {% set data = meal.vars.data %}
+    <div class="week"
+         data-controller="meal-save"
+         data-meal-save-url-value="{{ path('menu_meal_save') }}"
+         data-meal-save-token-value="{{ csrf_token('menu-meal') }}"
+         data-meal-save-saving-value="{{ 'menu.saving'|trans }}"
+         data-meal-save-saved-value="{{ 'menu.saved'|trans }}"
+         data-meal-save-error-value="{{ 'menu.not_saved'|trans }}"
+         data-meal-save-invalid-value="{{ 'menu.invalid'|trans }}"
+         data-meal-save-leave-value="{{ 'menu.leave_unsaved'|trans }}">
+        <p class="save-status" data-meal-save-target="status" role="status" aria-live="polite"></p>
+        {% for day in days %}
+            {% set iso = day.date|date('Y-m-d') %}
+            {% set is_today = iso == today|date('Y-m-d') %}
+            <section class="day {{ is_today ? 'day--today' }}" aria-labelledby="day-{{ iso }}">
+                <div class="day__head">
+                    <h2 class="day__title" id="day-{{ iso }}">{{ day.date|format_date(pattern: 'EEEE d')|capitalize }}</h2>
+                    {% if is_today %}<span class="badge badge--today">{{ 'menu.today'|trans }}</span>{% endif %}
+                </div>
+                {% for type, meal in day.meals %}
+                    {% set id = 'meal-' ~ iso ~ '-' ~ type %}
                     <div class="meal">
-                        <label class="meal__type" for="{{ meal.description.vars.id }}">{{ data.type|capitalize }}</label>
-                        {{ form_widget(meal.description) }}
-                        <details class="meal__extra" {{ form_errors(meal.recipeUrl) is not empty ? 'open' }}>
-                            <summary>
-                                {% if data.recipeUrl %}{{ icon('link', 14) }}{% endif %}
-                                {% if data.notes %}{{ icon('info', 14) }}{% endif %}
-                                <span>notes &amp; recipe</span>
+                        <label class="meal__tag meal__tag--{{ type }}" for="{{ id }}">{{ ('meal.' ~ type)|trans }}</label>
+                        <input type="text" id="{{ id }}" class="meal__input" value="{{ meal.description }}" maxlength="255"
+                               placeholder="{{ 'menu.add'|trans }}" autocomplete="off"
+                               data-date="{{ iso }}" data-type="{{ type }}" data-field="description"
+                               data-action="change->meal-save#save">
+                        <details class="meal__extra">
+                            <summary aria-label="{{ 'menu.notes_and_recipe_for'|trans({meal: ('meal.' ~ type)|trans, day: day.date|format_date(pattern: 'EEEE d')}) }}">
+                                {% if meal.recipeUrl %}{{ icon('link', 14) }}{% endif %}
+                                {% if meal.notes %}{{ icon('info', 14) }}{% endif %}
+                                <span>{{ 'menu.notes_and_recipe'|trans }}</span>
                             </summary>
-                            {{ form_row(meal.notes, {attr: {rows: 2}}) }}
-                            {{ form_row(meal.recipeUrl) }}
-                            {% if data.recipeUrl %}
-                                <a href="{{ data.recipeUrl }}" target="_blank" rel="noopener noreferrer">{{ icon('link', 14) }} open recipe</a>
+                            <label for="{{ id }}-notes">{{ 'menu.notes'|trans }}</label>
+                            <textarea id="{{ id }}-notes" rows="2" data-date="{{ iso }}" data-type="{{ type }}" data-field="notes"
+                                      data-action="change->meal-save#save">{{ meal.notes }}</textarea>
+                            <label for="{{ id }}-url">{{ 'menu.recipe_url'|trans }}</label>
+                            <input type="url" id="{{ id }}-url" value="{{ meal.recipeUrl }}" inputmode="url" placeholder="https://"
+                                   data-date="{{ iso }}" data-type="{{ type }}" data-field="recipeUrl"
+                                   data-action="change->meal-save#save">
+                            {% if meal.recipeUrl %}
+                                <a href="{{ meal.recipeUrl }}" target="_blank" rel="noopener noreferrer">{{ icon('link', 14) }} {{ 'menu.open_recipe'|trans }}</a>
                             {% endif %}
                         </details>
                     </div>
                 {% endfor %}
             </section>
         {% endfor %}
-
-        <noscript><button type="submit" class="btn btn--primary btn--block">Save</button></noscript>
-    {{ form_end(form) }}
+    </div>
+    <noscript><p class="flash flash--error">{{ 'menu.needs_javascript'|trans }}</p></noscript>
 {% endblock %}

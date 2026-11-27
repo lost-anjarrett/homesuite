@@ -33,17 +33,17 @@ class RecipeController extends AbstractController
         $recipe = new Recipe();
         $recipe->setHouse($user->getHouse());
 
-        return $this->handleForm($recipe, $request, $manager, 'New recipe', 'Recipe registered');
+        return $this->handleForm($recipe, $request, $manager, 'flash.recipe_added');
     }
 
     #[Route('/{id}/update', name: 'update', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]
     #[IsGranted(HouseVoter::MEMBER, 'recipe')]
     public function update(Recipe $recipe, Request $request, EntityManagerInterface $manager): Response
     {
-        return $this->handleForm($recipe, $request, $manager, 'Update recipe', 'Recipe updated');
+        return $this->handleForm($recipe, $request, $manager, 'flash.recipe_updated');
     }
 
-    private function handleForm(Recipe $recipe, Request $request, EntityManagerInterface $manager, string $title, string $successMessage): Response
+    private function handleForm(Recipe $recipe, Request $request, EntityManagerInterface $manager, string $successMessage): Response
     {
         $form = $this->createForm(RecipeType::class, $recipe);
         $form->handleRequest($request);
@@ -59,7 +59,6 @@ class RecipeController extends AbstractController
         return $this->render('recipe/recipe-form.html.twig', [
             'form' => $form,
             'recipe' => $recipe,
-            'title' => $title,
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

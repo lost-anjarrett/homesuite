@@ -1,17 +1,18 @@
 {% extends 'base.html.twig' %}
 {% from '_icons.html.twig' import icon %}
 
-{% block title %}Freezers{% endblock %}
+{% block title %}{{ 'nav.freezer'|trans }}{% endblock %}
 
 {% block body %}
     <nav class="tiles">
         {% for freezer in house.freezers %}
-            <a href="{{ path('freezer_freezer', {id: freezer.id}) }}" class="tile tile--{{ loop.index0 % 3 + 1 }}">
-                {{ icon('archive', 32) }}<span>{{ freezer.name }}</span>
+            <a href="{{ path('freezer_freezer', {id: freezer.id}) }}" class="tile tile--freezer">
+                {{ icon('freezer', 28) }}
+                <span>{{ freezer.name }}<br><small style="font-weight:400">{{ 'freezer.summary'|trans({items: freezer.actualItems|length, racks: freezer.racks|length}) }}</small></span>
             </a>
         {% else %}
-            <p class="empty">No freezer yet. Add the first one!</p>
+            <p class="empty">{{ 'freezer.none'|trans }}</p>
         {% endfor %}
-        <a href="{{ path('freezer_new') }}" class="tile tile--add">{{ icon('plus', 32) }}<span>New freezer</span></a>
+        <a href="{{ path('freezer_new') }}" class="tile tile--add">{{ icon('plus', 28) }}<span>{{ 'freezer.new'|trans }}</span></a>
     </nav>
 {% endblock %}

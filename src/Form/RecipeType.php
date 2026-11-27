@@ -18,32 +18,30 @@ class RecipeType extends AbstractType
     {
         $builder
             ->add('title', TextType::class, [
-                'label' => 'Title',
+                'label' => 'recipe.title',
                 'attr' => ['maxlength' => 200],
             ])
             ->add('type', EntityType::class, [
                 'class' => RecipeTypeEntity::class,
-                'placeholder' => 'choose a type',
-                'choice_label' => 'name',
-                'label' => 'Type',
+                'placeholder' => 'recipe.type_placeholder',
+                // type names are translation keys (recipe_type.*)
+                'choice_label' => static fn (RecipeTypeEntity $type): string => 'recipe_type.'.$type->getName(),
+                'label' => 'recipe.type',
             ])
             ->add('details', TextareaType::class, [
-                'label' => 'Description',
+                'label' => 'recipe.details',
                 'required' => false,
                 'attr' => ['rows' => 10],
             ])
             ->add('url', UrlType::class, [
-                'label' => 'Link to the recipe',
+                'label' => 'recipe.url',
                 'required' => false,
                 'default_protocol' => 'https',
             ])
             ->add('comments', TextareaType::class, [
-                'label' => 'Comments',
+                'label' => 'recipe.comments',
                 'required' => false,
-                'attr' => [
-                    'rows' => 6,
-                    'placeholder' => 'e.g. reduce sugar by 20% when adding dry fruits',
-                ],
+                'attr' => ['rows' => 6, 'placeholder' => 'recipe.comments_placeholder'],
             ]);
     }
 

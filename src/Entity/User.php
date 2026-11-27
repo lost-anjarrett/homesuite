@@ -43,6 +43,25 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: House::class, inversedBy: 'habitants')]
     private ?House $house = null;
 
+    /** Interface language */
+    #[ORM\Column(length: 5, options: ['default' => 'fr'])]
+    #[Assert\Choice(choices: self::LOCALES)]
+    private string $locale = 'fr';
+
+    public const LOCALES = ['fr', 'en'];
+
+    public function getLocale(): string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

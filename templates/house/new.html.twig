@@ -1,13 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Your house{% endblock %}
+{% block title %}{{ 'house.new_title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="card">
-        <p>Give your house a name. You will then be able to plan meals and track what is in your freezers.</p>
         {{ form_start(form, {attr: {class: 'form'}}) }}
-            {{ form_row(form.name, {attr: {placeholder: 'e.g. Casa de Popol', autofocus: true}}) }}
-            <button type="submit" class="btn btn--primary btn--block">Create my house</button>
+            <p>{{ 'house.new_intro'|trans }}</p>
+            {{ form_row(form.name, {label: 'house.name', attr: {placeholder: 'house.name_placeholder'|trans, autofocus: true}}) }}
+            <button type="submit" class="btn btn--primary btn--block">{{ 'house.create'|trans }}</button>
         {{ form_end(form) }}
     </div>
 {% endblock %}

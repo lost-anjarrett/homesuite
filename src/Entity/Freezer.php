@@ -5,11 +5,12 @@ namespace App\Entity;
 use App\Repository\FreezerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\Common\Collections\Criteria;
-use Doctrine\Common\Collections\Order;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * A physical freezer of the house, made of racks.
+ */
 #[ORM\Entity(repositoryClass: FreezerRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 class Freezer implements HouseOwnedInterface
@@ -30,13 +31,14 @@ class Freezer implements HouseOwnedInterface
     #[ORM\JoinColumn(nullable: false)]
     private ?House $house = null;
 
-    /** @var Collection<int, FreezerItem> */
-    #[ORM\OneToMany(targetEntity: FreezerItem::class, mappedBy: 'freezer')]
-    private Collection $items;
+    /** @var Collection<int, Rack> */
+    #[ORM\OneToMany(targetEntity: Rack::class, mappedBy: 'freezer', cascade: ['persist'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    private Collection $racks;
 
     public function __construct()
     {
-        $this->items = new ArrayCollection();
+        $this->racks = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -68,42 +70,56 @@ class Freezer implements HouseOwnedInterface
         return $this;
     }
 
-    /** @return Collection<int, FreezerItem> */
-    public function getItems(): Collection
+    /** @return Collection<int, Rack> */
+    public function getRacks(): Collection
     {
-        return $this->items;
+        return $this->racks;
+    }
+
+    public function addRack(Rack $rack): static
+    {
+        if (!$this->racks->contains($rack)) {
+            $rack->setPosition(\count($this->racks));
+            $this->racks->add($rack);
+            $rack->setFreezer($this);
+        }
+
+        return $this;
+    }
+
+    public function removeRack(Rack $rack): static
+    {
+        $this->racks->removeElement($rack);
+
+        return $this;
     }
 
     /**
-     * Items still in the freezer, soonest expiry first.
+     * Items still in the freezer, all racks together.
      *
-     * @return Collection<int, FreezerItem>
+     * @return list<FreezerItem>
      */
-    public function getActualItems(): Collection
+    public function getActualItems(): array
     {
-        $criteria = Criteria::create()
-            ->where(Criteria::expr()->isNull('dateRemoval'))
-            ->orderBy(['dateExpiry' => Order::Ascending]);
+        $items = [];
+        foreach ($this->racks as $rack) {
+            array_push($items, ...$rack->getActualItems());
+        }
+        usort($items, static fn (FreezerItem $a, FreezerItem $b) => $a->getDateExpiry() <=> $b->getDateExpiry());
 
-        return $this->items->matching($criteria);
+        return $items;
     }
 
-    public function addItem(FreezerItem $item): static
+    /**
+     * Items to eat soon or already expired, all racks together.
+     *
+     * @return list<FreezerItem>
+     */
+    public function getItemsToEatSoon(): array
     {
-        if (!$this->items->contains($item)) {
-            $this->items->add($item);
-            $item->setFreezer($this);
-        }
-
-        return $this;
-    }
-
-    public function removeItem(FreezerItem $item): static
-    {
-        if ($this->items->removeElement($item) && $item->getFreezer() === $this) {
-            $item->setFreezer(null);
-        }
-
-        return $this;
+        return array_values(array_filter(
+            $this->getActualItems(),
+            static fn (FreezerItem $item) => $item->expiresSoon() || $item->hasExpired(),
+        ));
     }
 }

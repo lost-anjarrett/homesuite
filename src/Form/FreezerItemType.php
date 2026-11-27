@@ -2,12 +2,13 @@
 
 namespace App\Form;
 
-use App\Entity\Freezer;
 use App\Entity\FreezerItem;
 use App\Entity\FreezerItemCategory;
+use App\Entity\Rack;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -21,45 +22,53 @@ class FreezerItemType extends AbstractType
     {
         /** @var FreezerItem $item */
         $item = $options['data'];
-        $isPersisted = $item->getId() !== null;
+        $isNew = $item->getId() === null;
 
         $builder
+            ->add('description', TextType::class, [
+                'label' => 'item.description',
+                'attr' => ['list' => 'item-suggestions', 'autocomplete' => 'off', 'autofocus' => $isNew],
+            ])
             ->add('category', EntityType::class, [
                 'class' => FreezerItemCategory::class,
-                'query_builder' => static fn (EntityRepository $er) => $er->createQueryBuilder('c')->orderBy('c.name'),
-                'placeholder' => 'choose a category',
-                'choice_label' => 'name',
+                'query_builder' => static fn (EntityRepository $er) => $er->createQueryBuilder('c')->orderBy('c.defaultValidity'),
+                'placeholder' => 'item.category_placeholder',
+                // category names are translation keys (see translations/messages+intl-icu.*.yaml)
+                'choice_label' => static fn (FreezerItemCategory $category): string => 'category.'.$category->getName(),
                 'choice_attr' => static fn (FreezerItemCategory $category): array => [
                     'data-default-validity' => $category->getDefaultValidity(),
                 ],
-                'label' => 'Category',
-                'disabled' => $isPersisted,
-            ])
-            ->add('description', TextType::class, [
-                'label' => 'Description',
-                'attr' => ['placeholder' => 'e.g. chicken curry'],
-            ])
-            ->add('dateExpiry', DateType::class, [
-                'label' => 'Expires on',
-                'widget' => 'single_text',
+                'label' => 'item.category',
+                'disabled' => !$isNew,
             ])
             ->add('quantity', IntegerType::class, [
-                'label' => 'Quantity',
+                'label' => 'item.quantity',
                 'attr' => ['min' => 0, 'inputmode' => 'numeric'],
-                'help' => $isPersisted ? 'Set to 0 to remove the item from the freezer.' : null,
             ])
             ->add('unit', ChoiceType::class, [
-                'choices' => FreezerItem::UNITS,
-                'label' => 'Unit',
-                'disabled' => $isPersisted,
+                'choices' => array_combine(array_map(static fn (string $u) => 'unit.'.$u, FreezerItem::UNITS), FreezerItem::UNITS),
+                'label' => 'item.unit',
+                'disabled' => !$isNew,
+            ])
+            ->add('rack', EntityType::class, [
+                'class' => Rack::class,
+                'choices' => $options['racks'],
+                'choice_label' => 'name',
+                'choice_translation_domain' => false,
+                'expanded' => true,
+                'label' => 'item.rack',
+            ])
+            ->add('dateExpiry', DateType::class, [
+                'label' => 'item.expiry',
+                'widget' => 'single_text',
             ]);
 
-        if (\count($options['freezers']) > 1) {
-            $builder->add('freezer', EntityType::class, [
-                'class' => Freezer::class,
-                'choices' => $options['freezers'],
-                'choice_label' => 'name',
-                'label' => 'Freezer',
+        if ($isNew) {
+            $builder->add('addAnother', CheckboxType::class, [
+                'label' => 'item.add_another',
+                'mapped' => false,
+                'required' => false,
+                'data' => $options['add_another'],
             ]);
         }
     }
@@ -68,8 +77,10 @@ class FreezerItemType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => FreezerItem::class,
-            'freezers' => [],
+            'racks' => [],
+            'add_another' => false,
         ]);
-        $resolver->setAllowedTypes('freezers', 'iterable');
+        $resolver->setAllowedTypes('racks', 'iterable');
+        $resolver->setAllowedTypes('add_another', 'bool');
     }
 }

@@ -3,41 +3,55 @@
 
 {% block title %}{{ freezer.name }}{% endblock %}
 
-{% block body %}
-    <nav class="segmented" aria-label="Freezers">
-        {% for other in freezer.house.freezers %}
-            <a href="{{ path('freezer_freezer', {id: other.id}) }}" class="segmented__item {{ other.id == freezer.id ? 'is-active' }}">{{ other.name }}</a>
+{% block header %}
+    {% set total = freezer.actualItems|length %}
+    <header class="page-head">
+        <div>
+            <h1>{{ freezer.name }}</h1>
+            <p class="page-head__sub">{{ 'freezer.summary'|trans({items: total, racks: freezer.racks|length}) }}</p>
+        </div>
+        <a href="{{ path('freezer_item_add', {id: freezer.id, rack: rack ? rack.id}) }}" class="icon-btn" aria-label="{{ 'freezer.add_item'|trans }}">{{ icon('plus', 20) }}</a>
+    </header>
+
+    {% if freezer.house.freezers|length > 1 %}
+        <nav class="segmented segmented--compact" aria-label="{{ 'freezer.freezers'|trans }}">
+            {% for other in freezer.house.freezers %}
+                <a href="{{ path('freezer_freezer', {id: other.id}) }}" class="segmented__item {{ other.id == freezer.id ? 'is-active' }}" {{ other.id == freezer.id ? 'aria-current="page"' }}>{{ other.name }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    <nav class="segmented" aria-label="{{ 'freezer.racks'|trans }}">
+        {% for r in freezer.racks %}
+            {% set active = rack and r.id == rack.id %}
+            <a href="{{ path('freezer_freezer', {id: freezer.id, rack: r.id}) }}" class="segmented__item {{ active ? 'is-active' }}" {{ active ? 'aria-current="page"' }}>
+                {{ r.name }} <span class="segmented__count">{{ r.actualItems|length }}</span>
+            </a>
         {% endfor %}
-        <a href="{{ path('freezer_new') }}" class="segmented__item">{{ icon('plus', 16) }} New freezer</a>
     </nav>
+{% endblock %}
 
-    <a href="{{ path('freezer_item_add', {id: freezer.id}) }}" class="btn btn--primary btn--block">{{ icon('plus', 16) }} Add an item</a>
+{% block body %}
+    {% if to_eat_soon is not empty %}
+        <a href="{{ view_soon ? path('freezer_freezer', {id: freezer.id}) : path('freezer_freezer', {id: freezer.id, rack: 'soon'}) }}" class="banner {{ view_soon ? 'is-active' }}">
+            {{ icon('clock', 20) }}
+            <span style="flex:1">{{ 'freezer.to_eat_soon'|trans({count: to_eat_soon|length})|raw }}</span>
+            {{ icon(view_soon ? 'check' : 'chevron-right', 16) }}
+        </a>
+    {% endif %}
 
-    <ul class="items">
-        {% for item in freezer.actualItems %}
-            {% set state = item.hasExpired ? 'expired' : (item.expiresSoon ? 'soon' : 'ok') %}
-            <li>
-                <a href="{{ path('freezer_item_update', {id: item.id}) }}" class="item item--{{ state }}">
-                    <span class="item__main">
-                        <strong>{{ item.description }}</strong>
-                        <small>{{ item.category.name }}</small>
-                    </span>
-                    <span class="item__side">
-                        <span class="item__qty">{{ item.quantity }} {{ item.unit }}</span>
-                        <span class="badge badge--{{ state }}">
-                            {% if state == 'expired' %}
-                                {{ icon('ban', 12) }} expired
-                            {% elseif state == 'soon' %}
-                                {{ icon('flag', 12) }} {{ item.dateExpiry|date('d M') }}
-                            {% else %}
-                                {{ item.dateExpiry|date('d M Y') }}
-                            {% endif %}
-                        </span>
-                    </span>
-                </a>
-            </li>
+    {% if view_soon %}
+        <h2 class="hint">{{ 'freezer.to_eat_soon_title'|trans }}</h2>
+    {% endif %}
+
+    <ul class="item-list">
+        {% for item in items %}
+            <li>{% include 'freezer/_item_row.html.twig' with {item: item, frame: true, show_rack: view_soon} only %}</li>
         {% else %}
-            <li class="empty">This freezer is empty.</li>
+            <li class="empty">{{ (view_soon ? 'freezer.nothing_soon' : 'freezer.rack_empty')|trans }}</li>
         {% endfor %}
     </ul>
+
+    <p class="hint">{{ 'freezer.quantity_hint'|trans }}</p>
+    <p class="hint"><a href="{{ path('freezer_racks', {id: freezer.id}) }}">{{ icon('sliders', 14) }} {{ 'freezer.manage_racks'|trans }}</a></p>
 {% endblock %}

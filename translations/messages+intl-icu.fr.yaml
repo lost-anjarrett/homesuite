@@ -1,0 +1,159 @@
+# Interface texts, French (default language). ICU message format: plurals with {count, plural, ...}.
+nav.main: Navigation principale
+nav.menu: Menu
+nav.freezer: Congélateur
+nav.recipes: Recettes
+nav.house: Maison
+
+action.add: Ajouter
+action.cancel: Annuler
+action.create: Créer
+action.delete: Supprimer
+action.rename: Renommer
+action.save: Enregistrer
+
+freezer.summary: "{items, plural, =0 {Aucun article} one {# article} other {# articles}} · {racks, plural, one {# tiroir} other {# tiroirs}}"
+freezer.add_item: Ajouter un article
+freezer.freezers: Congélateurs
+freezer.racks: Tiroirs
+freezer.to_eat_soon: "{count, plural, one {<strong>1 article</strong> à consommer vite} other {<strong># articles</strong> à consommer vite}}, tous tiroirs"
+freezer.to_eat_soon_title: À consommer vite, tous tiroirs
+freezer.nothing_soon: Rien à consommer en urgence.
+freezer.rack_empty: Ce tiroir est vide.
+freezer.quantity_hint: "À 0, l'article sort du congélateur. Touchez un article pour le modifier ou le changer de tiroir."
+freezer.manage_racks: Gérer les tiroirs
+freezer.expired_since: "{days, plural, =0 {périmé aujourd'hui} one {périmé depuis 1 jour} other {périmé depuis # jours}}"
+freezer.expires_in: "{days, plural, =0 {à consommer aujourd'hui} one {demain} other {dans # jours}}"
+freezer.less: "Retirer une portion : {item}"
+freezer.more: "Ajouter une portion : {item}"
+freezer.none: Pas encore de congélateur.
+freezer.new: Nouveau congélateur
+freezer.name: Nom
+freezer.name_placeholder: ex. Congélateur du garage
+freezer.new_hint: Un premier tiroir est créé, vous pourrez en ajouter d'autres.
+
+item.new_title: Nouvel article
+item.edit_title: Modifier l'article
+item.description: Description
+item.description_placeholder: "Qu'est-ce que c'est ?"
+item.suggestions_hint: Vos articles déjà congelés vous sont proposés pendant la saisie.
+item.category: Catégorie
+item.category_placeholder: Choisir
+item.quantity: Quantité
+item.unit: Unité
+item.less: Moins
+item.more: Plus
+item.zero_hint: "À 0, l'article sort du congélateur."
+item.rack: Tiroir
+item.expiry: À consommer avant
+item.expiry_hint: "Calculée d'après la catégorie : environ {days} jours au congélateur."
+item.add_another: Ajouter un autre après
+item.add_another_hint: "Pratique en rentrant des courses : le formulaire reste ouvert."
+item.remove: Sortir du congélateur
+item.remove_confirm: Sortir cet article du congélateur ?
+
+rack.manage_title: Tiroirs
+rack.name: Nom du tiroir
+rack.default_name: "Tiroir {number}"
+rack.item_count: "{count, plural, =0 {Vide} one {1 article} other {# articles}}"
+rack.add_title: Ajouter un tiroir
+rack.add: Ajouter le tiroir
+rack.delete_confirm: "Supprimer le tiroir « {rack} » ?"
+rack.delete_hint: "Seul un tiroir qui n'a jamais contenu d'article peut être supprimé, pour garder l'historique."
+
+flash.freezer_created: Congélateur créé. Donnez un nom à ses tiroirs.
+flash.rack_added: Tiroir ajouté.
+flash.rack_renamed: Tiroir renommé.
+flash.rack_name_invalid: Le nom du tiroir ne peut pas être vide.
+flash.rack_not_empty: Ce tiroir ne peut pas être supprimé.
+flash.rack_deleted: Tiroir supprimé.
+flash.item_added: "« {item} » ajouté au tiroir {rack}."
+flash.item_updated: Article modifié.
+flash.item_removed: Article sorti du congélateur.
+
+unit.persons: pers.
+unit.grams: g
+unit.milliliters: ml
+unit.percents: "%"
+unit.units: unités
+
+"category.bread": Pain
+"category.cooked meal": Plat cuisiné
+"category.fruit / veg.": Fruits et légumes
+"category.meat (chicken)": Volaille
+"category.meat (pork,lamb,veal)": Porc, agneau, veau
+"category.meat (beef,poultry)": Bœuf
+"category.ground meat": Viande hachée
+"category.fish, crustacean": Poisson, crustacés
+"category.pastry": Pâte à tarte, viennoiserie
+"category.cake": Gâteau
+"category.cheese, butter": Fromage, beurre
+
+house.habitants: Habitants
+house.settings: Réglages
+house.language: Langue
+house.logout: Se déconnecter
+flash.house_created: Bienvenue à la maison !
+house.new_title: Votre maison
+house.new_intro: "Donnez un nom à votre maison : vous pourrez ensuite planifier les repas et suivre le contenu du congélateur."
+house.name: Nom de la maison
+house.name_placeholder: ex. Casa de Popol
+house.create: Créer ma maison
+flash.house_renamed: Maison renommée.
+flash.freezer_renamed: Congélateur renommé.
+flash.name_invalid: Le nom ne peut pas être vide.
+freezer.rename_hint: Le nom du congélateur, affiché en haut de sa page.
+form.name: Nom
+
+login.title: Connexion
+login.email: E-mail
+login.password: Mot de passe
+login.remember_me: Rester connecté
+login.submit: Se connecter
+
+meal.breakfast: Matin
+meal.lunch: Midi
+meal.dinner: Soir
+
+menu.change_week: Changer de semaine
+menu.previous_week: Semaine précédente
+menu.next_week: Semaine suivante
+menu.week_of: "Semaine du {date}"
+menu.week_range: "{start} au {end}"
+menu.back_to_this_week: Revenir à cette semaine
+menu.today: "Aujourd'hui"
+menu.add: + Ajouter
+menu.notes_and_recipe: Notes et recette
+menu.notes_and_recipe_for: "Notes et recette, {meal} du {day}"
+menu.notes: Notes
+menu.recipe_url: Lien de la recette
+menu.open_recipe: Ouvrir la recette
+menu.saving: Enregistrement...
+menu.saved: Enregistré
+menu.not_saved: "Non enregistré ! Nouvel essai à votre prochaine modification."
+menu.invalid: Non enregistré, corrigez le champ en rouge.
+menu.leave_unsaved: "Des modifications ne sont pas encore enregistrées. Quitter quand même ?"
+menu.needs_javascript: Le menu a besoin de JavaScript pour enregistrer vos modifications.
+
+recipe.count: "{count, plural, =0 {Aucune recette} one {1 recette} other {# recettes}}"
+recipe.add: Ajouter une recette
+recipe.none: "Pas encore de recette."
+recipe.new_title: Nouvelle recette
+recipe.edit_title: Modifier la recette
+recipe.title: Titre
+recipe.type: Type
+recipe.type_placeholder: Choisir un type
+recipe.details: Description
+recipe.url: Lien vers la recette
+recipe.comments: Commentaires
+recipe.comments_placeholder: "ex. réduire le sucre de 20 % avec des fruits secs"
+recipe.open: Ouvrir la recette
+flash.recipe_added: Recette enregistrée.
+flash.recipe_updated: Recette modifiée.
+
+recipe_type.starter: Entrée
+recipe_type.main: Plat
+recipe_type.dessert: Dessert
+recipe_type.salad: Salade
+recipe_type.appetizers: Apéritif
+recipe_type.soup: Soupe

@@ -6,6 +6,7 @@ use App\Entity\Freezer;
 use App\Entity\FreezerItem;
 use App\Entity\FreezerItemCategory;
 use App\Entity\House;
+use App\Entity\Rack;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -47,26 +48,43 @@ abstract class AppWebTestCase extends WebTestCase
         return $user;
     }
 
-    protected function createFreezer(House $house, string $name = 'Kitchen'): Freezer
+    /**
+     * @param list<string> $racks rack names, in order
+     */
+    protected function createFreezer(House $house, string $name = 'Kitchen', array $racks = ['Top', 'Middle', 'Bottom']): Freezer
     {
         $freezer = (new Freezer())->setName($name);
         $house->addFreezer($freezer);
+        foreach ($racks as $rackName) {
+            $freezer->addRack((new Rack())->setName($rackName));
+        }
         $this->em()->persist($freezer);
         $this->em()->flush();
 
         return $freezer;
     }
 
-    protected function createItem(Freezer $freezer, User $creator, int $quantity = 2): FreezerItem
+    protected function rack(Freezer $freezer, int $index = 0): Rack
     {
+        return $freezer->getRacks()->get($index);
+    }
+
+    protected function createItem(
+        Rack $rack,
+        User $creator,
+        int $quantity = 2,
+        string $description = 'Chicken curry',
+        string $unit = 'persons',
+        string $expiry = '+60 days',
+    ): FreezerItem {
         $item = (new FreezerItem())
             ->setCategory($this->category())
-            ->setDescription('Chicken curry')
+            ->setDescription($description)
             ->setQuantity($quantity)
-            ->setUnit('persons')
-            ->setDateExpiry(new \DateTime('+60 days'))
+            ->setUnit($unit)
+            ->setDateExpiry(new \DateTime($expiry))
             ->setCreator($creator);
-        $freezer->addItem($item);
+        $rack->addItem($item);
         $this->em()->persist($item);
         $this->em()->flush();
 

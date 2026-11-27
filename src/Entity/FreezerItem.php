@@ -49,9 +49,11 @@ class FreezerItem implements HouseOwnedInterface
     #[Assert\NotNull]
     private ?\DateTime $dateExpiry = null;
 
-    #[ORM\ManyToOne(targetEntity: Freezer::class, inversedBy: 'items')]
+    // Nullable as the legacy freezer_id was: never drop old rows that might lack one
+    #[ORM\ManyToOne(targetEntity: Rack::class, inversedBy: 'items')]
     #[ORM\JoinColumn(nullable: true)]
-    private ?Freezer $freezer = null;
+    #[Assert\NotNull(message: 'Choose a rack.')]
+    private ?Rack $rack = null;
 
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     private ?\DateTime $dateRemoval = null;
@@ -67,7 +69,7 @@ class FreezerItem implements HouseOwnedInterface
 
     public function getHouse(): ?House
     {
-        return $this->freezer?->getHouse();
+        return $this->rack?->getHouse();
     }
 
     public function getCategory(): ?FreezerItemCategory
@@ -130,16 +132,33 @@ class FreezerItem implements HouseOwnedInterface
         return $this;
     }
 
-    public function getFreezer(): ?Freezer
+    public function getRack(): ?Rack
     {
-        return $this->freezer;
+        return $this->rack;
     }
 
-    public function setFreezer(?Freezer $freezer): static
+    public function setRack(?Rack $rack): static
     {
-        $this->freezer = $freezer;
+        $this->rack = $rack;
 
         return $this;
+    }
+
+    public function getFreezer(): ?Freezer
+    {
+        return $this->rack?->getFreezer();
+    }
+
+    /**
+     * +/- step for the quantity buttons: grams and millilitres go by 100, percents by 25.
+     */
+    public function getQuantityStep(): int
+    {
+        return match ($this->unit) {
+            'grams', 'milliliters' => 100,
+            'percents' => 25,
+            default => 1,
+        };
     }
 
     public function getDateRemoval(): ?\DateTime
@@ -183,6 +202,30 @@ class FreezerItem implements HouseOwnedInterface
         };
 
         return $this->dateExpiry->getTimestamp() - time() < $soonDays * 86400;
+    }
+
+    /**
+     * Whole days from today to the expiry date: negative once expired, 0 on the expiry day.
+     */
+    public function getDaysLeft(): ?int
+    {
+        if ($this->dateExpiry === null) {
+            return null;
+        }
+        $today = new \DateTimeImmutable('today');
+        $expiry = \DateTimeImmutable::createFromMutable($this->dateExpiry)->setTime(0, 0);
+
+        return (int) $today->diff($expiry)->format('%r%a');
+    }
+
+    /** "ok", "soon" or "expired", for display */
+    public function getExpiryState(): string
+    {
+        return match (true) {
+            $this->hasExpired() => 'expired',
+            $this->expiresSoon() => 'soon',
+            default => 'ok',
+        };
     }
 
     public function hasExpired(): bool

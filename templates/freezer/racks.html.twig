@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
+
+{% block title %}{{ 'rack.manage_title'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head page-head--form">
+        <a href="{{ path('freezer_freezer', {id: freezer.id}) }}" class="btn btn--link">{{ icon('chevron-left', 16) }} {{ freezer.name }}</a>
+        <h1>{{ block('title') }}</h1>
+        <span style="width:72px"></span>
+    </header>
+{% endblock %}
+
+{% block body %}
+    <section class="card rack-list">
+        {{ form_start(freezer_form) }}
+            {{ form_label(freezer_form.name, 'freezer.name', {label_attr: {class: 'visually-hidden'}}) }}
+            {{ form_widget(freezer_form.name) }}
+            <button type="submit" class="btn" id="rename-freezer">{{ 'action.rename'|trans }}</button>
+        {{ form_end(freezer_form) }}
+        <p class="hint" style="margin-top:8px">{{ 'freezer.rename_hint'|trans }}</p>
+    </section>
+
+    <h2 class="hint">{{ 'freezer.racks'|trans }}</h2>
+    <ul class="rack-list">
+        {% for rack in freezer.racks %}
+            <li class="card">
+                {% set rename = rename_forms[rack.id] %}
+                {{ form_start(rename) }}
+                    {{ form_label(rename.name, null, {label_attr: {class: 'visually-hidden'}}) }}
+                    {{ form_widget(rename.name) }}
+                    <button type="submit" class="btn" id="rename-{{ rack.id }}">{{ 'action.rename'|trans }}</button>
+                {{ form_end(rename) }}
+                <p class="hint" style="margin-top:8px">{{ 'rack.item_count'|trans({count: rack.actualItems|length}) }}</p>
+                {% if rack.items is empty and freezer.racks|length > 1 %}
+                    <form method="post" action="{{ path('freezer_rack_delete', {id: rack.id}) }}" data-turbo-confirm="{{ 'rack.delete_confirm'|trans({rack: rack.name}) }}" style="margin-top:8px">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete-rack-' ~ rack.id) }}">
+                        <button type="submit" class="btn btn--danger">{{ icon('trash', 16) }} {{ 'action.delete'|trans }}</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <section class="card">
+        <h2 style="font-size:17px;margin-bottom:12px">{{ 'rack.add_title'|trans }}</h2>
+        {{ form_start(add_form, {attr: {class: 'form'}}) }}
+            {{ form_row(add_form.name) }}
+            <button type="submit" class="btn btn--primary">{{ icon('plus', 16) }} {{ 'rack.add'|trans }}</button>
+        {{ form_end(add_form) }}
+    </section>
+
+    <p class="hint">{{ 'rack.delete_hint'|trans }}</p>
+    <p class="hint"><a href="{{ path('freezer_new') }}">{{ icon('plus', 14) }} {{ 'freezer.new'|trans }}</a></p>
+{% endblock %}

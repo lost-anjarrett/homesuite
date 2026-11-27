@@ -1,0 +1,42 @@
+{#
+    One item of the freezer list, with its +/- buttons.
+    In a Turbo Frame so the buttons only reload this row; the frame is left empty once the item is gone.
+#}
+{% from '_icons.html.twig' import icon %}
+{% if frame ?? false %}<turbo-frame id="item-{{ item.id }}">{% endif %}
+{% if item.dateRemoval is null %}
+    {% set state = item.expiryState %}
+    {% set days = item.daysLeft %}
+    <div class="item-row">
+        <a class="item-row__main" href="{{ path('freezer_item_update', {id: item.id}) }}" data-turbo-frame="_top">
+            <span class="item-row__name">{{ item.description }}</span>
+            <span class="item-row__meta">
+                <span class="expiry--{{ state }}">
+                    {%- if state == 'expired' -%}
+                        {{ 'freezer.expired_since'|trans({days: -days}) }}
+                    {%- elseif state == 'soon' -%}
+                        {{ 'freezer.expires_in'|trans({days: days}) }}
+                    {%- else -%}
+                        {{ item.dateExpiry|format_date(pattern: 'd MMM y') }}
+                    {%- endif -%}
+                </span>
+                · {{ ('category.' ~ item.category.name)|trans }}
+                {%- if show_rack ?? false %} · {{ item.rack.name }}{% endif %}
+            </span>
+        </a>
+        <div class="stepper">
+            <form method="post" action="{{ path('freezer_item_quantity', {id: item.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('item-quantity') }}">
+                <input type="hidden" name="direction" value="down">
+                <button type="submit" class="stepper__btn" aria-label="{{ 'freezer.less'|trans({item: item.description}) }}">{{ icon('minus', 16) }}</button>
+            </form>
+            <span class="stepper__value">{{ item.quantity }}<span class="visually-hidden"> {{ ('unit.' ~ item.unit)|trans }}</span></span>
+            <form method="post" action="{{ path('freezer_item_quantity', {id: item.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('item-quantity') }}">
+                <input type="hidden" name="direction" value="up">
+                <button type="submit" class="stepper__btn" aria-label="{{ 'freezer.more'|trans({item: item.description}) }}">{{ icon('plus', 16) }}</button>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% if frame ?? false %}</turbo-frame>{% endif %}

@@ -4,15 +4,41 @@
 {% block title %}{{ house.name }}{% endblock %}
 
 {% block body %}
-    <section class="habitants" aria-label="Habitants">
+    <section class="habitants" aria-label="{{ 'house.habitants'|trans }}">
         {% for habitant in house.habitants %}
-            <span class="habitant">{{ icon('user', 20) }} {{ habitant.displayName }}</span>
+            <span class="habitant">{{ icon('user', 16) }} {{ habitant.displayName }}</span>
         {% endfor %}
     </section>
 
-    <nav class="tiles">
-        <a href="{{ path('menu_home') }}" class="tile tile--1">{{ icon('calendar', 32) }}<span>Menu</span></a>
-        <a href="{{ path('freezer_home') }}" class="tile tile--2">{{ icon('archive', 32) }}<span>Freezer</span></a>
-        <a href="{{ path('recipe_home') }}" class="tile tile--3">{{ icon('book', 32) }}<span>Recipes</span></a>
+    <nav class="tiles" aria-label="{{ 'nav.main'|trans }}">
+        <a href="{{ path('menu_home') }}" class="tile tile--menu">{{ icon('calendar', 28) }}<span>{{ 'nav.menu'|trans }}</span></a>
+        <a href="{{ path('freezer_home') }}" class="tile tile--freezer">{{ icon('freezer', 28) }}<span>{{ 'nav.freezer'|trans }}</span></a>
+        <a href="{{ path('recipe_home') }}" class="tile tile--recipes">{{ icon('book', 28) }}<span>{{ 'nav.recipes'|trans }}</span></a>
     </nav>
+
+    <section class="group" aria-labelledby="settings-title">
+        <h2 id="settings-title" class="visually-hidden">{{ 'house.settings'|trans }}</h2>
+        {{ form_start(rename_form, {attr: {class: 'cell'}}) }}
+            {{ form_label(rename_form.name, 'house.name') }}
+            <span style="display:flex;gap:8px;align-items:center;flex:1;justify-content:flex-end">
+                {{ form_widget(rename_form.name, {attr: {class: 'inline-input'}}) }}
+                <button type="submit" class="btn btn--link">{{ 'action.rename'|trans }}</button>
+            </span>
+        {{ form_end(rename_form) }}
+        <form method="post" action="{{ path('settings_locale') }}" class="cell">
+            <span class="cell__label" id="locale-label">{{ 'house.language'|trans }}</span>
+            <input type="hidden" name="_token" value="{{ csrf_token('settings-locale') }}">
+            <span class="segmented segmented--compact" role="group" aria-labelledby="locale-label">
+                {% for locale, label in {fr: 'Français', en: 'English'} %}
+                    <button type="submit" name="locale" value="{{ locale }}" lang="{{ locale }}"
+                            class="segmented__item {{ app.user.locale == locale ? 'is-active' }}"
+                            aria-pressed="{{ app.user.locale == locale ? 'true' : 'false' }}">{{ label }}</button>
+                {% endfor %}
+            </span>
+        </form>
+        <div class="cell">
+            <span class="cell__label">{{ app.user.displayName }}</span>
+            <a href="{{ path('app_logout') }}" class="btn btn--link" data-turbo="false">{{ icon('signout', 16) }} {{ 'house.logout'|trans }}</a>
+        </div>
+    </section>
 {% endblock %}

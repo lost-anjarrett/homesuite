@@ -62,7 +62,7 @@ final class SecurityTest extends AppWebTestCase
         self::assertResponseRedirects('/new-house');
 
         $this->client->followRedirect();
-        $this->client->submitForm('Create my house', ['name[name]' => 'My new house']);
+        $this->client->submitForm('Créer ma maison', ['name[name]' => 'My new house']);
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();

@@ -1,27 +1,33 @@
 {% extends 'base.html.twig' %}
 {% from '_icons.html.twig' import icon %}
 
-{% block title %}Recipes{% endblock %}
+{% block title %}{{ 'nav.recipes'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head">
+        <div>
+            <h1>{{ 'nav.recipes'|trans }}</h1>
+            <p class="page-head__sub">{{ 'recipe.count'|trans({count: recipes|length}) }}</p>
+        </div>
+        <a href="{{ path('recipe_add') }}" class="icon-btn" aria-label="{{ 'recipe.add'|trans }}">{{ icon('plus', 20) }}</a>
+    </header>
+{% endblock %}
 
 {% block body %}
-    <a href="{{ path('recipe_add') }}" class="btn btn--primary btn--block">{{ icon('plus', 16) }} Add a recipe</a>
-
-    <ul class="items">
+    <ul class="item-list">
         {% for recipe in recipes %}
             <li>
-                <a href="{{ path('recipe_update', {id: recipe.id}) }}" class="item">
+                <a href="{{ path('recipe_update', {id: recipe.id}) }}" class="item-row" style="text-decoration:none;color:inherit">
                     <img class="item__img" src="{{ asset('img/recipetypes/' ~ recipe.type.imageName) }}" alt="" width="32" height="32">
-                    <span class="item__main">
-                        <strong>{{ recipe.title|capitalize }}</strong>
-                        <small>{{ recipe.type.name }}</small>
+                    <span class="item-row__main">
+                        <span class="item-row__name">{{ recipe.title|capitalize }}</span>
+                        <span class="item-row__meta">{{ ('recipe_type.' ~ recipe.type.name)|trans }}</span>
                     </span>
-                    {% if recipe.url %}
-                        <span class="item__side">{{ icon('link', 16) }}</span>
-                    {% endif %}
+                    {% if recipe.url %}{{ icon('link', 16) }}{% endif %}
                 </a>
             </li>
         {% else %}
-            <li class="empty">No recipe yet.</li>
+            <li class="empty">{{ 'recipe.none'|trans }}</li>
         {% endfor %}
     </ul>
 {% endblock %}
