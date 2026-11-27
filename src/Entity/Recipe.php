@@ -2,64 +2,52 @@
 
 namespace App\Entity;
 
+use App\Repository\RecipeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\RecipeRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class Recipe
+#[ORM\Entity(repositoryClass: RecipeRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Recipe implements HouseOwnedInterface
 {
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="text", nullable=true)
-     */
-    private $details;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $details = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\RecipeType")
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $type;
+    #[ORM\ManyToOne(targetEntity: RecipeType::class)]
+    #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull(message: 'Choose a type.')]
+    private ?RecipeType $type = null;
 
-    /**
-     * @ORM\ManyToMany(targetEntity="App\Entity\RecipeTag", cascade={"persist"})
-     */
-    private $tags;
+    /** @var Collection<int, RecipeTag> */
+    #[ORM\ManyToMany(targetEntity: RecipeTag::class, cascade: ['persist'])]
+    private Collection $tags;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\House")
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $house;
+    #[ORM\ManyToOne(targetEntity: House::class)]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?House $house = null;
 
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $title;
+    #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 200)]
+    private ?string $title = null;
 
-    /**
-     * @ORM\Column(type="text", nullable=true)
-     */
-    private $url;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Url(requireTld: true)]
+    private ?string $url = null;
 
-    /**
-     * @ORM\Column(type="text", nullable=true)
-     */
-    private $comments;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $comments = null;
 
-    /**
-     * @ORM\Column(type="datetime")
-     */
-    private $updatedAt;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    private ?\DateTime $updatedAt = null;
 
     public function __construct()
     {
@@ -76,7 +64,7 @@ class Recipe
         return $this->details;
     }
 
-    public function setDetails(string $details): self
+    public function setDetails(?string $details): static
     {
         $this->details = $details;
 
@@ -88,35 +76,31 @@ class Recipe
         return $this->type;
     }
 
-    public function setType(?RecipeType $type): self
+    public function setType(?RecipeType $type): static
     {
         $this->type = $type;
 
         return $this;
     }
 
-    /**
-     * @return Collection|RecipeTag[]
-     */
+    /** @return Collection<int, RecipeTag> */
     public function getTags(): Collection
     {
         return $this->tags;
     }
 
-    public function addTag(RecipeTag $tag): self
+    public function addTag(RecipeTag $tag): static
     {
         if (!$this->tags->contains($tag)) {
-            $this->tags[] = $tag;
+            $this->tags->add($tag);
         }
 
         return $this;
     }
 
-    public function removeTag(RecipeTag $tag): self
+    public function removeTag(RecipeTag $tag): static
     {
-        if ($this->tags->contains($tag)) {
-            $this->tags->removeElement($tag);
-        }
+        $this->tags->removeElement($tag);
 
         return $this;
     }
@@ -126,7 +110,7 @@ class Recipe
         return $this->house;
     }
 
-    public function setHouse(?House $house): self
+    public function setHouse(?House $house): static
     {
         $this->house = $house;
 
@@ -138,7 +122,7 @@ class Recipe
         return $this->title;
     }
 
-    public function setTitle(string $title): self
+    public function setTitle(?string $title): static
     {
         $this->title = $title;
 
@@ -150,7 +134,7 @@ class Recipe
         return $this->url;
     }
 
-    public function setUrl(?string $url): self
+    public function setUrl(?string $url): static
     {
         $this->url = $url;
 
@@ -162,23 +146,21 @@ class Recipe
         return $this->comments;
     }
 
-    public function setComments(?string $comments): self
+    public function setComments(?string $comments): static
     {
         $this->comments = $comments;
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?\DateTimeInterface
+    public function getUpdatedAt(): ?\DateTime
     {
         return $this->updatedAt;
     }
 
-    /**
-     * @ORM\PrePersist
-     * @ORM\PreUpdate
-     */
-    public function setUpdatedAt(): self
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function setUpdatedAt(): static
     {
         $this->updatedAt = new \DateTime();
 

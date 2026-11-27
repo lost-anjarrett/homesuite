@@ -2,19 +2,18 @@
 
 namespace App\Entity;
 
+use App\Repository\FreezerItemRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
-
-/**
- * @ORM\Entity(repositoryClass="App\Repository\FreezerItemRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class FreezerItem
+#[ORM\Entity(repositoryClass: FreezerItemRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class FreezerItem implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    const UNITS = [
+    public const UNITS = [
         'persons' => 'persons',
         'grams' => 'grams',
         'milliliters' => 'milliliters',
@@ -22,244 +21,172 @@ class FreezerItem
         'units' => 'units',
     ];
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\FreezerItemCategory")
-     * @ORM\JoinColumn(nullable=false)
-     * @var FreezerItemCategory
-     */
-    private $category;
+    #[ORM\ManyToOne(targetEntity: FreezerItemCategory::class)]
+    #[ORM\JoinColumn(nullable: false)]
+    #[Assert\NotNull(message: 'Choose a category.')]
+    private ?FreezerItemCategory $category = null;
 
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $description;
+    #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
+    private ?string $description = null;
 
-    /**
-     * @ORM\Column(type="integer")
-     */
-    private $quantity;
+    #[ORM\Column]
+    #[Assert\NotNull]
+    #[Assert\PositiveOrZero]
+    private ?int $quantity = null;
 
-    /**
-     * @ORM\Column(type="string", length=11)
-     * @Assert\Choice(choices=FreezerItem::UNITS, message="Choose a valid unit.")
-     */
-    private $unit;
+    #[ORM\Column(length: 11)]
+    #[Assert\Choice(choices: self::UNITS, message: 'Choose a valid unit.')]
+    private ?string $unit = null;
 
-    /**
-     * @var \DateTime $dateExpiry
-     * @ORM\Column(type="datetime")
-     */
-    private $dateExpiry;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    #[Assert\NotNull]
+    private ?\DateTime $dateExpiry = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\Freezer", inversedBy="items")
-     * @ORM\JoinColumn(nullable=true)
-     */
-    private $freezer;
+    #[ORM\ManyToOne(targetEntity: Freezer::class, inversedBy: 'items')]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Freezer $freezer = null;
 
-    /**
-     * @ORM\Column(type="datetime", nullable=true)
-     */
-    private $dateRemoval;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    private ?\DateTime $dateRemoval = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\User")
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $creator;
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?User $creator = null;
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return FreezerItemCategory|null
-     */
-    public function getCategory()
+    public function getHouse(): ?House
+    {
+        return $this->freezer?->getHouse();
+    }
+
+    public function getCategory(): ?FreezerItemCategory
     {
         return $this->category;
     }
 
-    /**
-     * @param FreezerItemCategory|null $category
-     *
-     * @return FreezerItem
-     */
-    public function setCategory(FreezerItemCategory $category = null): self
+    public function setCategory(?FreezerItemCategory $category): static
     {
         $this->category = $category;
 
         return $this;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getDescription()
+    public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     * @param string $description
-     *
-     * @return FreezerItem
-     */
-    public function setDescription(string $description): self
+    public function setDescription(?string $description): static
     {
         $this->description = $description;
 
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
-    public function getQuantity()
+    public function getQuantity(): ?int
     {
         return $this->quantity;
     }
 
-    /**
-     * @param int $quantity
-     *
-     * @return FreezerItem
-     */
-    public function setQuantity(int $quantity): self
+    public function setQuantity(?int $quantity): static
     {
         $this->quantity = $quantity;
 
         return $this;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getUnit()
+    public function getUnit(): ?string
     {
         return $this->unit;
     }
 
-    /**
-     * @param string $unit
-     *
-     * @return FreezerItem
-     */
-    public function setUnit(string $unit): self
+    public function setUnit(?string $unit): static
     {
         $this->unit = $unit;
 
         return $this;
     }
 
-    /**
-     * @return \DateTimeInterface|null
-     */
-    public function getDateExpiry()
+    public function getDateExpiry(): ?\DateTime
     {
         return $this->dateExpiry;
     }
 
-    /**
-     * @param \DateTimeInterface $dateExpiry
-     *
-     * @return FreezerItem
-     */
-    public function setDateExpiry(\DateTimeInterface $dateExpiry): self
+    public function setDateExpiry(?\DateTimeInterface $dateExpiry): static
     {
-        $this->dateExpiry = $dateExpiry;
+        $this->dateExpiry = $dateExpiry === null ? null : \DateTime::createFromInterface($dateExpiry);
 
         return $this;
     }
 
-    /**
-     * @return Freezer|null
-     */
-    public function getFreezer()
+    public function getFreezer(): ?Freezer
     {
         return $this->freezer;
     }
 
-    /**
-     * @param Freezer|null $freezer
-     *
-     * @return FreezerItem
-     */
-    public function setFreezer(Freezer $freezer = null): self
+    public function setFreezer(?Freezer $freezer): static
     {
         $this->freezer = $freezer;
 
         return $this;
     }
 
-    /**
-     * @return \DateTimeInterface|null
-     */
-    public function getDateRemoval()
+    public function getDateRemoval(): ?\DateTime
     {
         return $this->dateRemoval;
     }
 
-    /**
-     * @param \DateTimeInterface|null $dateRemoval
-     *
-     * @return FreezerItem
-     */
-    public function setDateRemoval(\DateTimeInterface $dateRemoval = null): self
+    public function setDateRemoval(?\DateTimeInterface $dateRemoval): static
     {
-        $this->dateRemoval = $dateRemoval;
+        $this->dateRemoval = $dateRemoval === null ? null : \DateTime::createFromInterface($dateRemoval);
 
         return $this;
     }
 
-    /**
-     * @return User|null
-     */
-    public function getCreator()
+    public function getCreator(): ?User
     {
         return $this->creator;
     }
 
-    /**
-     * @param User|null $creator
-     *
-     * @return FreezerItem
-     */
-    public function setCreator(User $creator = null): self
+    public function setCreator(?User $creator): static
     {
         $this->creator = $creator;
 
         return $this;
     }
 
-    public function expiresSoon()
+    /**
+     * "Soon" depends on the category's shelf life: 7 days for short-lived food, up to 30 for long-lived.
+     */
+    public function expiresSoon(): bool
     {
-        if ($this->category->getDefaultValidity() <= 30) {
-            $soon = 7;
-        } elseif ($this->category->getDefaultValidity() <= 60) {
-            $soon = 15;
-        } else {
-            $soon = 30;
+        if ($this->dateExpiry === null || $this->hasExpired()) {
+            return false;
         }
 
-        return (0 < $this->dateExpiry->getTimestamp() - time()
-            && $this->dateExpiry->getTimestamp() - time() < ($soon * 24 * 60 * 60)
-        );
+        $validity = (int) $this->category?->getDefaultValidity();
+        $soonDays = match (true) {
+            $validity <= 30 => 7,
+            $validity <= 60 => 15,
+            default => 30,
+        };
+
+        return $this->dateExpiry->getTimestamp() - time() < $soonDays * 86400;
     }
 
-    public function hasExpired()
+    public function hasExpired(): bool
     {
-        return (0 >= $this->dateExpiry->getTimestamp() - time());
+        return $this->dateExpiry !== null && $this->dateExpiry->getTimestamp() <= time();
     }
 }

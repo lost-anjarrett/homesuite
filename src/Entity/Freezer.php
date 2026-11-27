@@ -2,122 +2,106 @@
 
 namespace App\Entity;
 
+use App\Repository\FreezerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
+use Doctrine\Common\Collections\Order;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\FreezerRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class Freezer
+#[ORM\Entity(repositoryClass: FreezerRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Freezer implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=100)
-     */
-    private $name;
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\House", inversedBy="freezers")
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $house;
+    #[ORM\ManyToOne(targetEntity: House::class, inversedBy: 'freezers')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?House $house = null;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\FreezerItem", mappedBy="freezer")
-     */
-    private $items;
+    /** @var Collection<int, FreezerItem> */
+    #[ORM\OneToMany(targetEntity: FreezerItem::class, mappedBy: 'freezer')]
+    private Collection $items;
 
     public function __construct()
     {
         $this->items = new ArrayCollection();
     }
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    public function setName(string $name): self
+    public function setName(?string $name): static
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * @return House|null
-     */
-    public function getHouse()
+    public function getHouse(): ?House
     {
         return $this->house;
     }
 
-    public function setHouse(House $house = null): self
+    public function setHouse(?House $house): static
     {
         $this->house = $house;
 
         return $this;
     }
 
-    /**
-     * @return Collection|FreezerItem[]
-     */
+    /** @return Collection<int, FreezerItem> */
     public function getItems(): Collection
     {
         return $this->items;
     }
 
     /**
-     * @return Collection|FreezerItem[]
+     * Items still in the freezer, soonest expiry first.
+     *
+     * @return Collection<int, FreezerItem>
      */
     public function getActualItems(): Collection
     {
-        $criteria = Criteria::create();
-        $criteria->where(Criteria::expr()->isNull('dateRemoval'));
+        $criteria = Criteria::create()
+            ->where(Criteria::expr()->isNull('dateRemoval'))
+            ->orderBy(['dateExpiry' => Order::Ascending]);
 
         return $this->items->matching($criteria);
     }
 
-    public function addItem(FreezerItem $item): self
+    public function addItem(FreezerItem $item): static
     {
         if (!$this->items->contains($item)) {
-            $this->items[] = $item;
+            $this->items->add($item);
             $item->setFreezer($this);
         }
 
         return $this;
     }
 
-    public function removeItem(FreezerItem $item): self
+    public function removeItem(FreezerItem $item): static
     {
-        if ($this->items->contains($item)) {
-            $this->items->removeElement($item);
-            // set the owning side to null (unless already changed)
-            if ($item->getFreezer() === $this) {
-                $item->setFreezer(null);
-            }
+        if ($this->items->removeElement($item) && $item->getFreezer() === $this) {
+            $item->setFreezer(null);
         }
 
         return $this;

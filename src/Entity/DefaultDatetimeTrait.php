@@ -1,61 +1,43 @@
 <?php
 
-
 namespace App\Entity;
 
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Trait DatabaseDatesTrait
- *
- * Provides date fields to manage database : insert and update date. Both are automatically filled with
- * Doctrine ORM's PrePersist and PreUpdate methods.
- *
- * @package App\Traits
+ * Creation and update dates, filled by Doctrine lifecycle callbacks.
+ * Entities using it must carry #[ORM\HasLifecycleCallbacks].
  */
 trait DefaultDatetimeTrait
 {
-    /**
-     * @ORM\Column(type="datetime", options={"default": "CURRENT_TIMESTAMP"})
-     */
-    protected $dateCreation;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    protected ?\DateTime $dateCreation = null;
 
-    /**
-     * @ORM\Column(type="datetime", options={"default": "CURRENT_TIMESTAMP"})
-     */
-    protected $dateUpdate;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    protected ?\DateTime $dateUpdate = null;
 
-    /**
-     * @return \DateTime
-     */
-    public function getInsertDate(): \DateTime
+    public function getInsertDate(): ?\DateTime
     {
         return $this->dateCreation;
     }
 
-    /**
-     * @ORM\PrePersist()
-     */
-    public function setInsertDate(): self
+    #[ORM\PrePersist]
+    public function setInsertDate(): static
     {
         $this->dateCreation = new \DateTime();
 
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
-    public function getUpdateDate(): \DateTime
+    public function getUpdateDate(): ?\DateTime
     {
         return $this->dateUpdate;
     }
 
-    /**
-     * @ORM\PreUpdate()
-     * @ORM\PrePersist()
-     */
-    public function setUpdateDate(): self
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function setUpdateDate(): static
     {
         $this->dateUpdate = new \DateTime();
 

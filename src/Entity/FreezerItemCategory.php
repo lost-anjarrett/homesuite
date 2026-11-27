@@ -2,76 +2,50 @@
 
 namespace App\Entity;
 
+use App\Repository\FreezerItemCategoryRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\FreezerItemCategoryRepository")
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Entity(repositoryClass: FreezerItemCategoryRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class FreezerItemCategory
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $name;
+    #[ORM\Column(length: 255)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\Column(type="integer")
-     */
-    private $defaultValidity;
+    /** Validity in days */
+    #[ORM\Column]
+    private ?int $defaultValidity = null;
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return FreezerItemCategory
-     */
-    public function setName(string $name): self
+    public function setName(string $name): static
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * in days
-     * @return int|null
-     */
-    public function getDefaultValidity()
+    public function getDefaultValidity(): ?int
     {
         return $this->defaultValidity;
     }
 
-    /**
-     * @param int $defaultValidity
-     *
-     * @return FreezerItemCategory
-     */
-    public function setDefaultValidity(int $defaultValidity): self
+    public function setDefaultValidity(int $defaultValidity): static
     {
         $this->defaultValidity = $defaultValidity;
 

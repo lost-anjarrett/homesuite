@@ -2,10 +2,11 @@
 
 {% block title %}New freezer{% endblock %}
 
-{% block page_title %}New freezer{% endblock %}
-{% block page_content %}
-    {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <input type="submit" value="GO!">
-    {{ form_end(form) }}
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {{ form_row(form.name, {attr: {placeholder: 'e.g. Kitchen freezer', autofocus: true}}) }}
+            <button type="submit" class="btn btn--primary btn--block">Create</button>
+        {{ form_end(form) }}
+    </div>
 {% endblock %}

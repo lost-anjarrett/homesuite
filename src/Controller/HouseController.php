@@ -4,60 +4,42 @@ namespace App\Controller;
 
 use App\Entity\House;
 use App\Entity\User;
+use App\Form\NameType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
-use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 class HouseController extends AbstractController
 {
-    /**
-     * @Route("/", name="home")
-     */
-    public function home(): Response
+    #[Route('/', name: 'home', methods: ['GET'])]
+    public function home(#[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
-
-        if ($house === null) {
-            return $this->redirectToRoute('new_house');
-        }
-
-        return $this->render('house/index.html.twig', ['house' => $house]);
+        return $this->render('house/index.html.twig', ['house' => $user->getHouse()]);
     }
 
-    /**
-     * @Route("/new-house", name="new_house")
-     */
-    public function newHouse(Request $request, EntityManagerInterface $manager)
+    #[Route('/new-house', name: 'new_house', methods: ['GET', 'POST'])]
+    public function newHouse(Request $request, EntityManagerInterface $manager, #[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
-
-        if ($house !== null) {
+        if ($user->getHouse() !== null) {
             return $this->redirectToRoute('home');
         }
 
-        $form = $this->createFormBuilder(new House())
-            ->add('name', TextType::class)
-            ->getForm()
-        ;
-
+        $house = new House();
+        $form = $this->createForm(NameType::class, $house, ['data_class' => House::class]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $house = $form->getData();
-            $user->setHouse($house);
+            $house->addHabitant($user);
             $manager->persist($house);
             $manager->flush();
+            $this->addFlash('success', 'Welcome home!');
+
+            return $this->redirectToRoute('home');
         }
 
-        return $this->render('house/new.html.twig', ['form' => $form->createView()]);
+        return $this->render('house/new.html.twig', ['form' => $form]);
     }
 }

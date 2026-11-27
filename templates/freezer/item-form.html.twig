@@ -1,37 +1,34 @@
-{{ form_start(freezerItemForm) }}
-<div class="row">
-    <div class="col-12">
-        {{ form_row(freezerItemForm.category) }}
-    </div>
-    <div class="col-12">
-        {{ form_row(freezerItemForm.description) }}
-    </div>
-    <div class="col-12">
-        {{ form_label(freezerItemForm.dateExpiry) }}
-        {{ form_widget(freezerItemForm.dateExpiry) }}
-    </div>
-    <div class="col-12 inline-text-and-select">
-        {{ form_widget(freezerItemForm.quantity) }} {{ form_widget(freezerItemForm.unit) }}
-    </div>
-    {% if freezerItemForm.freezer is defined %}
-        <div class="col-12 inline-text-and-select">
-{#            {{ form_rest(freezerItemForm) }}#}
-            {{ form_label(freezerItemForm.freezer) }} {{ form_widget(freezerItemForm.freezer) }}
-        </div>
-    {% endif %}
-    {{ form_rest(freezerItemForm) }}
-    <div class="col-12">
-        <input type="submit" value="{{ submitValue }}">
-    </div>
-</div>
-{{ form_end(freezerItemForm) }}
-{% if is_granted('remove', freezerItemForm.vars.value) %}
-    <div class="col-12">
-        <form action="{{ path('freezer_item_remove', {id: freezerItemForm.vars.value.id}) }}" method="post">
-            <input type="submit" value="Remove" id="removeFreezerItem">
-        </form>
-    </div>
-{% endif %}
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
 
-<script>
-</script>
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form', 'data-controller': 'expiry-date'}}) }}
+            {{ form_row(form.category, {attr: {'data-expiry-date-target': 'category', 'data-action': 'expiry-date#update'}}) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.dateExpiry, {attr: {'data-expiry-date-target': 'date'}}) }}
+            <div class="field-group">
+                {{ form_row(form.quantity) }}
+                {{ form_row(form.unit) }}
+            </div>
+            {% if form.freezer is defined %}
+                {{ form_row(form.freezer) }}
+            {% endif %}
+            {{ form_rest(form) }}
+            <div class="actions">
+                <a href="{{ path('freezer_freezer', {id: freezer.id}) }}" class="btn">Cancel</a>
+                <button type="submit" class="btn btn--primary">{{ item.id ? 'Save' : 'Add' }}</button>
+            </div>
+        {{ form_end(form) }}
+
+        {% if item.id and is_granted('HOUSE_MEMBER', item) %}
+            <form action="{{ path('freezer_item_remove', {id: item.id}) }}" method="post" class="danger-zone"
+                  data-turbo-confirm="Remove this item from the freezer?">
+                <input type="hidden" name="_token" value="{{ csrf_token('remove-item-' ~ item.id) }}">
+                <button type="submit" class="btn btn--danger btn--block">{{ icon('trash', 16) }} Remove from freezer</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

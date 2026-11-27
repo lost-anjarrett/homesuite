@@ -6,173 +6,135 @@ use App\Entity\Freezer;
 use App\Entity\FreezerItem;
 use App\Entity\User;
 use App\Form\FreezerItemType;
+use App\Form\NameType;
+use App\Security\HouseVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/**
- * Class MenuController
- *
- * @package App\Controller
- *
- * @Route("/freezer", name="freezer_")
- */
+#[Route('/freezer', name: 'freezer_')]
 class FreezerController extends AbstractController
 {
-    /**
-     * @Route("/", name="home")
-     */
-    public function home(): Response
+    #[Route('/', name: 'home', methods: ['GET'])]
+    public function home(#[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
+        $freezers = $user->getHouse()->getFreezers();
 
-        if ($house === null) {
-            return $this->redirectToRoute('new_house');
+        // Only one freezer: go straight to it
+        if (\count($freezers) === 1) {
+            return $this->redirectToRoute('freezer_freezer', ['id' => $freezers->first()->getId()]);
         }
 
-        return $this->render('freezer/index.html.twig', ['house' => $house]);
+        return $this->render('freezer/index.html.twig', ['house' => $user->getHouse()]);
     }
 
-    /**
-     * @Route("/new", name="new")
-     */
-    public function newFreezer(Request $request, EntityManagerInterface $manager)
+    #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
+    public function newFreezer(Request $request, EntityManagerInterface $manager, #[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
-
-        if ($house === null) {
-            return $this->redirectToRoute('home');
-        }
-
-        $form = $this->createFormBuilder(new Freezer())
-            ->add('name', TextType::class)
-            ->getForm();
-
+        $freezer = new Freezer();
+        $form = $this->createForm(NameType::class, $freezer, ['data_class' => Freezer::class]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $freezer = $form->getData();
-            $freezer->setHouse($house);
+            $user->getHouse()->addFreezer($freezer);
             $manager->persist($freezer);
             $manager->flush();
+            $this->addFlash('success', 'Freezer created');
 
             return $this->redirectToRoute('freezer_freezer', ['id' => $freezer->getId()]);
         }
 
-        return $this->render('freezer/new-freezer.html.twig', ['form' => $form->createView()]);
+        return $this->render('freezer/new-freezer.html.twig', ['form' => $form]);
     }
 
-    /**
-     * @Route("/{id}", name="freezer")
-     */
-    public function freezer(Freezer $freezer, RouterInterface $router): Response
+    #[Route('/{id}', name: 'freezer', requirements: ['id' => Requirement::DIGITS], methods: ['GET'])]
+    #[IsGranted(HouseVoter::MEMBER, 'freezer')]
+    public function freezer(Freezer $freezer): Response
     {
-        $freezerNav = [];
-        foreach ($freezer->getHouse()->getFreezers() as $ent) {
-            $freezerNav[$ent->getName()] = $router->generate('freezer_freezer', ['id' => $ent->getId()]);
-        }
-
-        return $this->render(
-            'freezer/freezer.html.twig',
-            ['freezer' => $freezer, 'freezerNav' => $freezerNav]
-        );
+        return $this->render('freezer/freezer.html.twig', ['freezer' => $freezer]);
     }
 
-    /**
-     * @Route("{id}/item/add", name="item_add", methods={"POST"})
-     * @param Freezer $freezer
-     * @param Request $request
-     * @param EntityManagerInterface $manager
-     *
-     * @return Response|JsonResponse
-     * @throws \Exception
-     */
-    public function addItem(Freezer $freezer, Request $request, EntityManagerInterface $manager)
+    #[Route('/{id}/item/add', name: 'item_add', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]
+    #[IsGranted(HouseVoter::MEMBER, 'freezer')]
+    public function addItem(Freezer $freezer, Request $request, EntityManagerInterface $manager, #[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-
         $item = new FreezerItem();
         $item->setFreezer($freezer);
-        $item->setDateExpiry(new \DateTime());
         $item->setCreator($user);
+        $item->setDateExpiry(new \DateTime('today'));
 
-        $url = $this->generateUrl('freezer_item_add', ['id' => $freezer->getId()]);
-
-        $form = $this->createForm(FreezerItemType::class, $item, ['action' => $url]);
+        $form = $this->createForm(FreezerItemType::class, $item, [
+            'action' => $this->generateUrl('freezer_item_add', ['id' => $freezer->getId()]),
+            'freezers' => $user->getHouse()->getFreezers(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var FreezerItem $item */
-            $item = $form->getData();
-            $item->setFreezer($freezer);
             $manager->persist($item);
             $manager->flush();
             $this->addFlash('success', 'New item added to freezer');
 
-            return $this->redirectToRoute('freezer_freezer', ['id' => $freezer->getId()]);
+            return $this->redirectToRoute('freezer_freezer', ['id' => $item->getFreezer()->getId()], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('freezer/item-form.html.twig', ['freezerItemForm' => $form->createView(), 'submitValue' => 'Add']);
+        return $this->render('freezer/item-form.html.twig', [
+            'form' => $form,
+            'freezer' => $freezer,
+            'item' => $item,
+            'title' => 'Add an item',
+        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
-    /**
-     * @Route("/item/update/{id}", name="item_update", methods={"POST"})
-     * @param FreezerItem $item
-     * @param Request $request
-     * @param EntityManagerInterface $manager
-     *
-     * @return Response|JsonResponse
-     */
-    public function updateItem(FreezerItem $item, Request $request, EntityManagerInterface $manager)
+    #[Route('/item/{id}/update', name: 'item_update', requirements: ['id' => Requirement::DIGITS], methods: ['GET', 'POST'])]
+    #[IsGranted(HouseVoter::MEMBER, 'item')]
+    public function updateItem(FreezerItem $item, Request $request, EntityManagerInterface $manager, #[CurrentUser] User $user): Response
     {
-        $url = $this->generateUrl('freezer_item_update', ['id' => $item->getId()]);
-
-        $form = $this->createForm(FreezerItemType::class, $item, ['action' => $url]);
+        $form = $this->createForm(FreezerItemType::class, $item, [
+            'action' => $this->generateUrl('freezer_item_update', ['id' => $item->getId()]),
+            'freezers' => $user->getHouse()->getFreezers(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** @var FreezerItem $item */
-            $item = $form->getData();
-
-            // Quantity equals to zero means item must be removed
+            // Quantity at zero means the item is gone
             if ($item->getQuantity() === 0) {
-                return $this->redirectToRoute('freezer_item_remove', ['id' => $item->getId()], 307);
+                $item->setDateRemoval(new \DateTime());
+                $this->addFlash('success', 'Item removed');
+            } else {
+                $this->addFlash('success', 'Item updated');
             }
-
             $manager->flush();
-            $this->addFlash('success', 'Item updated');
 
-            return $this->redirectToRoute('freezer_freezer', ['id' => $item->getFreezer()->getId()]);
+            return $this->redirectToRoute('freezer_freezer', ['id' => $item->getFreezer()->getId()], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('freezer/item-form.html.twig', ['freezerItemForm' => $form->createView(), 'submitValue' => 'Update']);
+        return $this->render('freezer/item-form.html.twig', [
+            'form' => $form,
+            'freezer' => $item->getFreezer(),
+            'item' => $item,
+            'title' => 'Update item',
+        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
-    /**
-     * @Route("/item/remove/{id}", name="item_remove", methods={"POST"})
-     * @param FreezerItem $item
-     * @param Request $request
-     * @param EntityManagerInterface $manager
-     *
-     * @return Response|JsonResponse
-     * @throws \Exception
-     */
-    public function removeItem(FreezerItem $item, Request $request, EntityManagerInterface $manager)
+    #[Route('/item/{id}/remove', name: 'item_remove', requirements: ['id' => Requirement::DIGITS], methods: ['POST'])]
+    #[IsGranted(HouseVoter::MEMBER, 'item')]
+    public function removeItem(FreezerItem $item, Request $request, EntityManagerInterface $manager): Response
     {
-        $item->setDateRemoval(new \DateTime('now'));
+        // Checked here rather than with #[IsCsrfTokenValid]: that attribute runs before #[IsGranted]
+        // and its failure redirects to the login page instead of answering 403.
+        if (!$this->isCsrfTokenValid('remove-item-'.$item->getId(), $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $item->setDateRemoval(new \DateTime());
         $manager->flush();
         $this->addFlash('success', 'Item removed');
 
-        return $this->redirectToRoute('freezer_freezer', ['id' => $item->getFreezer()->getId()]);
+        return $this->redirectToRoute('freezer_freezer', ['id' => $item->getFreezer()->getId()], Response::HTTP_SEE_OTHER);
     }
 }

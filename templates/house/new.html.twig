@@ -1,10 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Home{% endblock %}
+{% block title %}Your house{% endblock %}
 
-{% block page_content %}
-    {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <input type="submit" value="GO!">
-    {{ form_end(form) }}
+{% block body %}
+    <div class="card">
+        <p>Give your house a name. You will then be able to plan meals and track what is in your freezers.</p>
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {{ form_row(form.name, {attr: {placeholder: 'e.g. Casa de Popol', autofocus: true}}) }}
+            <button type="submit" class="btn btn--primary btn--block">Create my house</button>
+        {{ form_end(form) }}
+    </div>
 {% endblock %}

@@ -1,61 +1,49 @@
+{% from '_icons.html.twig' import icon %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-        <title>Casa-de-Popol - {% block title %}Welcome{% endblock %}</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css?family=Quicksand:wght@300;400;500&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css?family=Nanum+Gothic:wght@800;400;700&display=swap" rel="stylesheet">
-        {% block stylesheets %}
-            {{ encore_entry_link_tags('app') }}
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#241623">
+        <title>{% block title %}Welcome{% endblock %} - Homesuite</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><path d=%22M12 20 L12 30 4 30 4 12 16 2 28 12 28 30 20 30 20 20 Z%22 fill=%22%23F4B942%22 stroke=%22%23241623%22 stroke-width=%222%22/></svg>">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
-        <!-- icons are from https://github.com/danklammer/bytesize-icons -->
     </head>
     <body>
-        {% block body %}
-            <div class="container-raw">
-                <header class="row no-gutters">
-                    <div class="row col-xl-4 col-md-10 col-sm-12 text-center pipe build-a-wall bg-secondary no-gutters align-items-center">
-                        <div class="col">
-                            {% if app.user %}
-                                <a href="{{ path('home') }}">
-                                    <svg id="i-home" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-                                        <path d="M12 20 L12 30 4 30 4 12 16 2 28 12 28 30 20 30 20 20 Z" />
-                                    </svg>
-                                </a>
-                            {% endif %}
-                        </div>
-                        <div class="col-6">
-                            <h1>{% block page_title %}{% endblock %}</h1>
-                        </div>
-                        <div class="col">
-                            {% if app.user %}
-                                <a href="{{ path('app_logout') }}">
-                                    <svg id="i-signout" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-                                        <path d="M28 16 L8 16 M20 8 L28 16 20 24 M11 28 L3 28 3 4 11 4" />
-                                    </svg>
-                                </a>
-                            {% endif %}
-                        </div>
-                    </div>
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                </header>
-                <main class="row no-gutters">
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                    <div class="col-xl-4 col-md-10 col-sm-12 pipe">
-                        {% block page_content %}{% endblock %}
-                    </div>
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                </main>
-                <footer class="row">
-                    {% block page_footer%}{% endblock %}
-                </footer>
-            </div>
-        {% endblock %}
-        {% block javascripts %}
-            {{ encore_entry_script_tags('app') }}
-        {% endblock %}
+        <header class="topbar">
+            {% if app.user %}
+                <a href="{{ path('home') }}" class="topbar__action" aria-label="Home">{{ icon('home') }}</a>
+            {% else %}
+                <span class="topbar__action"></span>
+            {% endif %}
+            <h1 class="topbar__title">{% block page_title %}{{ block('title') }}{% endblock %}</h1>
+            {% if app.user %}
+                <a href="{{ path('app_logout') }}" class="topbar__action" aria-label="Log out" data-turbo="false">{{ icon('signout') }}</a>
+            {% else %}
+                <span class="topbar__action"></span>
+            {% endif %}
+        </header>
+
+        <main class="page">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="flash flash--{{ type }}" role="status">{{ message }}</p>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        {% if app.user and app.user.house %}
+            {% set route = app.request.attributes.get('_route', '') %}
+            <nav class="tabbar" aria-label="Main">
+                <a href="{{ path('menu_home') }}" class="tabbar__link {{ route starts with 'menu_' ? 'is-active' }}">{{ icon('calendar') }}<span>Menu</span></a>
+                <a href="{{ path('freezer_home') }}" class="tabbar__link {{ route starts with 'freezer_' ? 'is-active' }}">{{ icon('archive') }}<span>Freezer</span></a>
+                <a href="{{ path('recipe_home') }}" class="tabbar__link {{ route starts with 'recipe_' ? 'is-active' }}">{{ icon('book') }}<span>Recipes</span></a>
+            </nav>
+        {% endif %}
     </body>
 </html>

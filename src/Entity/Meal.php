@@ -2,156 +2,119 @@
 
 namespace App\Entity;
 
+use App\Repository\MealRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\MealRepository")
- * @ORM\HasLifecycleCallbacks()
- *
- * @ORM\InheritanceType("SINGLE_TABLE")
- * @ORM\DiscriminatorColumn(name="type", type="string")
- * @ORM\DiscriminatorMap({"breakfast" = "Breakfast", "lunch" = "Lunch", "dinner" = "Dinner"})
- *
- * @UniqueEntity(
- *     fields={"day", "type"},
- *     errorPath="type",
- *     message="A meal of this type is already planned for this day."
- * )
- */
+#[ORM\Entity(repositoryClass: MealRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[ORM\InheritanceType('SINGLE_TABLE')]
+#[ORM\DiscriminatorColumn(name: 'type', type: 'string')]
+#[ORM\DiscriminatorMap(['breakfast' => Breakfast::class, 'lunch' => Lunch::class, 'dinner' => Dinner::class])]
 abstract class Meal
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    protected ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=255, nullable=true)
-     */
-    protected $description;
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    protected ?string $description = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\Day", inversedBy="meals")
-     */
-    protected $day;
+    #[ORM\ManyToOne(targetEntity: Day::class, inversedBy: 'meals')]
+    protected ?Day $day = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\User")
-     * @ORM\JoinColumn(nullable=true)
-     */
-    protected $creator;
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true)]
+    protected ?User $creator = null;
 
-    /**
-     * @ORM\Column(type="text", nullable=true)
-     */
-    private $notes;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $notes = null;
 
-    /**
-     * @ORM\Column(type="string", length=2100, nullable=true)
-     * @Assert\Url(message="url is not valid")
-     */
-    private $recipeUrl;
+    #[ORM\Column(length: 2100, nullable: true)]
+    #[Assert\Url(
+        message: 'This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/...',
+        requireTld: true,
+        tldMessage: 'This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/...',
+    )]
+    #[Assert\Length(max: 2100)]
+    private ?string $recipeUrl = null;
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    abstract public function getType(): string;
+
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getDescription()
+    public function getDescription(): ?string
     {
         return $this->description;
     }
 
-    /**
-     * @param string|null $description
-     *
-     * @return Meal
-     */
-    public function setDescription(string $description = null): self
+    public function setDescription(?string $description): static
     {
         $this->description = $description;
 
         return $this;
     }
 
-    /**
-     * @return User|null
-     */
-    public function getCreator()
+    public function getCreator(): ?User
     {
         return $this->creator;
     }
 
-    /**
-     * @param User|null $creator
-     *
-     * @return Meal
-     */
-    public function setCreator(User $creator = null): self
+    public function setCreator(?User $creator): static
     {
         $this->creator = $creator;
 
         return $this;
     }
 
-    /**
-     * @return Day|null
-     */
-    public function getDay()
+    public function getDay(): ?Day
     {
         return $this->day;
     }
 
-    /**
-     * @param Day|null $day
-     *
-     * @return Meal
-     */
-    public function setDay(Day $day = null): self
+    public function setDay(?Day $day): static
     {
         $this->day = $day;
 
         return $this;
     }
 
-    /**
-     * @return string
-     */
-    abstract public function getType(): string;
-
-    public function getNotes()
+    public function getNotes(): ?string
     {
         return $this->notes;
     }
 
-    public function setNotes(string $notes = null): self
+    public function setNotes(?string $notes): static
     {
         $this->notes = $notes;
 
         return $this;
     }
 
-    public function getRecipeUrl()
+    public function getRecipeUrl(): ?string
     {
         return $this->recipeUrl;
     }
 
-    public function setRecipeUrl(string $recipeUrl = null): self
+    public function setRecipeUrl(?string $recipeUrl): static
     {
         $this->recipeUrl = $recipeUrl;
 
         return $this;
+    }
+
+    public function isEmpty(): bool
+    {
+        return trim((string) $this->description) === ''
+            && trim((string) $this->notes) === ''
+            && trim((string) $this->recipeUrl) === '';
     }
 }

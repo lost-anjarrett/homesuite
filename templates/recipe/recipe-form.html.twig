@@ -1,26 +1,24 @@
-{{ form_start(recipeForm) }}
-<div class="row">
-    <div class="col-12">
-        {{ form_row(recipeForm.title) }}
-    </div>
-    <div class="col-12">
-        {{ form_row(recipeForm.type) }}
-    </div>
-    <div class="col-12">
-        {{ form_row(recipeForm.details) }}
-    </div>
-    <div class="col-12">
-        {{ form_row(recipeForm.url) }} <a id="goto_url" href="" class="btn">go</a>
-    </div>
-    <div class="col-12">
-        {{ form_row(recipeForm.comments) }}
-    </div>
-    {{ form_rest(recipeForm) }}
-    <div class="col-12">
-        <input type="submit" value="{{ submitValue }}">
-    </div>
-</div>
-{{ form_end(recipeForm) }}
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
 
-<script>
-</script>
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {{ form_row(form.title) }}
+            {{ form_row(form.type) }}
+            {{ form_row(form.details) }}
+            {{ form_row(form.url) }}
+            {% if recipe.url %}
+                <p><a href="{{ recipe.url }}" target="_blank" rel="noopener noreferrer">{{ icon('link', 16) }} Open the recipe</a></p>
+            {% endif %}
+            {{ form_row(form.comments) }}
+            {{ form_rest(form) }}
+            <div class="actions">
+                <a href="{{ path('recipe_home') }}" class="btn">Cancel</a>
+                <button type="submit" class="btn btn--primary">{{ recipe.id ? 'Save' : 'Add' }}</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

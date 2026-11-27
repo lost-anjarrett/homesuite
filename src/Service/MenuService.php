@@ -1,97 +1,50 @@
 <?php
 
-
 namespace App\Service;
-
 
 use App\Entity\Breakfast;
 use App\Entity\Day;
 use App\Entity\Dinner;
 use App\Entity\Lunch;
 use App\Entity\Menu;
-use Doctrine\Common\Collections\Collection;
 
 class MenuService
 {
-    public function getMenuDays(Menu $menu, \DateTime $startFrom)
-    {
-        $newDays = $this->fillPlanningWithNewDays($menu, $startFrom);
-
-        return  $this->sortDays($newDays->getValues());
-    }
+    public const DAYS_SHOWN = 8;
 
     /**
-     * Function will add empty days between already planned days (those with at least one meal registered)
+     * The planning shown from $startFrom: already planned days, completed with new empty days.
      *
-     * @return Day[]|Collection
-     * @throws \Exception
+     * @return list<Day> sorted by date
      */
-    private function fillPlanningWithNewDays(Menu $menu, \DateTime $startFrom)
+    public function getMenuDays(Menu $menu, \DateTimeInterface $startFrom): array
     {
-        $nextNewDays = $this->getNextWeek($menu, $startFrom);
-        $plannedDays = $menu->getPlannedDays($startFrom);
+        $start = \DateTime::createFromInterface($startFrom)->setTime(0, 0);
 
-        foreach ($nextNewDays as $nextNewDay) {
-            if (!$this->isDayPlanned($nextNewDay, $plannedDays)) {
-                $plannedDays->add($nextNewDay);
-            }
+        $daysByDate = [];
+        foreach ($menu->getPlannedDays($start) as $day) {
+            $daysByDate[$day->getDate()->format('Y-m-d')] = $day;
         }
 
-        return $plannedDays;
-    }
-
-    /**
-     * Returns the current day + the next {days} days
-     *
-     * @param Menu $menu
-     * @param int $numberOfDays
-     *
-     * @return array|Day[]
-     * @throws \Exception
-     */
-    private function getNextWeek(Menu $menu, \DateTime $startFrom): array
-    {
-        $nextDays = [];
-        for ($i = 0; $i <= 7; $i++) {
-            $date = clone $startFrom;
-            $nextDays[] = $this->getNewDay($menu, $date->add(new \DateInterval('P'.$i.'D')));
+        for ($i = 0; $i < self::DAYS_SHOWN; ++$i) {
+            $date = (clone $start)->modify("+$i days");
+            $daysByDate[$date->format('Y-m-d')] ??= $this->createDay($menu, $date);
         }
 
-        return $nextDays;
+        ksort($daysByDate);
+
+        return array_values($daysByDate);
     }
 
-    private function getNewDay(Menu $menu, \DateTime $date)
+    private function createDay(Menu $menu, \DateTime $date): Day
     {
         $day = new Day();
         $day->setMenu($menu);
         $day->setDate($date);
-        $breakfast = new Breakfast();
-        $day->addMeal($breakfast);
-        $lunch = new Lunch();
-        $day->addMeal($lunch);
-        $dinner = new Dinner();
-        $day->addMeal($dinner);
+        $day->addMeal(new Breakfast());
+        $day->addMeal(new Lunch());
+        $day->addMeal(new Dinner());
 
         return $day;
-    }
-
-    private function isDayPlanned(Day $day, Collection $plannedDays)
-    {
-        return $plannedDays->exists(function ($key, Day $plannedDay) use ($day) {
-            return $day->getDate() == $plannedDay->getDate();
-        });
-    }
-
-    /**
-     * @param array $days
-     *
-     * @return array
-     */
-    private function sortDays(array $days)
-    {
-        usort($days, function (Day $a, Day $b) {
-            return $a->getDate()->getTimestamp() - $b->getDate()->getTimestamp();
-        });
-        return $days;
     }
 }

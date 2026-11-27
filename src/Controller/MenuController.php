@@ -2,117 +2,102 @@
 
 namespace App\Controller;
 
-use App\Entity\Breakfast;
-use App\Entity\Day;
-use App\Entity\Dinner;
-use App\Entity\House;
-use App\Entity\Lunch;
-use App\Entity\Meal;
 use App\Entity\Menu;
 use App\Entity\User;
-use App\Form\BreakfastType;
-use App\Form\DayType;
-use App\Form\MealType;
 use App\Form\PlanningType;
-use App\Repository\MealRepository;
 use App\Service\MenuService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
-use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
-/**
- * Class MenuController
- *
- * @package App\Controller
- *
- * @Route("/menu", name="menu_")
- */
+#[Route('/menu', name: 'menu_')]
 class MenuController extends AbstractController
 {
-    /**
-     * @Route("/", name="home")
-     * @param EntityManagerInterface $manager
-     * @param Request $request
-     * @param MenuService $menuService
-     *
-     * @return Response
-     * @throws \Exception
-     */
-    public function home(EntityManagerInterface $manager, Request $request, MenuService $menuService): Response
-    {
-        /** @var User $user */
-        $user = $this->getUser();
-        /** @var Menu $menu */
-        $menu = $manager
-            ->getRepository(Menu::class)
-            ->findOneBy(['house' => $user->getHouse()])
-        ;
+    /** Navigation is limited to about one year back and forth. */
+    private const MAX_OFFSET = 366;
 
+    #[Route('/', name: 'home', methods: ['GET', 'POST'])]
+    public function home(
+        Request $request,
+        EntityManagerInterface $manager,
+        MenuService $menuService,
+        #[CurrentUser] User $user,
+    ): Response {
+        $menu = $user->getHouse()->getMenu();
         if ($menu === null) {
-            return $this->redirectToRoute('menu_new');
+            $menu = new Menu();
+            $user->getHouse()->setMenu($menu);
+            $manager->persist($menu);
+            $manager->flush();
         }
 
-        $offset = $request->query->get('offset') ?: '+0';
-        $plannedDays = $menuService->getMenuDays($menu, new \DateTime('today '.$offset.' days'));
+        $offset = $request->query->filter('offset', 0, \FILTER_VALIDATE_INT, ['flags' => \FILTER_NULL_ON_FAILURE]) ?? 0;
+        $offset = max(-self::MAX_OFFSET, min(self::MAX_OFFSET, $offset));
+        $startFrom = (new \DateTime('today'))->modify(sprintf('%+d days', $offset));
+        $plannedDays = $menuService->getMenuDays($menu, $startFrom);
 
-        $form = $this->createForm(PlanningType::class, ['days' => $plannedDays]);
+        $form = $this->createForm(PlanningType::class, ['days' => $plannedDays], [
+            'action' => $this->generateUrl('menu_home', ['offset' => $offset]),
+        ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $days = $form->getData()['days'];
-            foreach ($days as $day) {
-                $manager->persist($day);
-            }
-            $manager->flush();
+        if ($form->isSubmitted()) {
+            if ($form->isValid()) {
+                foreach ($form->getData()['days'] as $day) {
+                    foreach ($day->getMeals() as $meal) {
+                        $meal->setCreator($meal->getCreator() ?? $user);
+                    }
+                    $manager->persist($day);
+                }
+                $manager->flush();
 
-            // If it was called from AJAX , no need to render whole view
+                if ($request->isXmlHttpRequest()) {
+                    return new Response('', Response::HTTP_NO_CONTENT);
+                }
+
+                return $this->redirectToRoute('menu_home', ['offset' => $offset], Response::HTTP_SEE_OTHER);
+            }
+
             if ($request->isXmlHttpRequest()) {
-                return new Response('OK');
+                return $this->json(['errors' => $this->collectErrors($form)], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
         }
 
         return $this->render('menu/index.html.twig', [
-            'form' => $form->createView(),
-            'offsets' => [
-                'm7' => $offset -7,
-                'm1' => $offset -1,
-                'offset' => $offset,
-                'p1' => $offset +1,
-                'p7' => $offset +7,
-            ],
-        ]);
+            'form' => $form,
+            'offset' => $offset,
+        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
-     * @Route("/new", name="new")
-     * 
-     * @param EntityManagerInterface $manager
+     * Errors keyed by the HTML id of the field they belong to ("" for errors not tied to a field),
+     * so the autosave script can show each one under its field.
      *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
+     * @return array<string, list<string>>
      */
-    public function newMenu(EntityManagerInterface $manager)
+    private function collectErrors(FormInterface $form): array
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
-
-        if ($house === null) {
-            return $this->redirectToRoute('new_house');
+        $errors = [];
+        foreach ($form->getErrors(true) as $error) {
+            $origin = $error->getOrigin();
+            $errors[$origin === null || $origin->isRoot() ? '' : $this->fieldId($origin)][] = $error->getMessage();
         }
 
-        $menu = new Menu();
-        $menu->setHouse($house);
-        $manager->persist($menu);
-        $manager->flush();
+        return $errors;
+    }
 
-        return $this->redirectToRoute('menu_home');
+    /** Same rule as Symfony's BaseType: parent id + "_" + name. */
+    private function fieldId(FormInterface $field): string
+    {
+        $names = [];
+        for ($f = $field; $f !== null; $f = $f->getParent()) {
+            $names[] = $f->getName();
+        }
+
+        return implode('_', array_reverse($names));
     }
 }

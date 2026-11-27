@@ -1,12 +1,11 @@
 <?php
 
-
 namespace App\Form;
 
 use App\Entity\Freezer;
 use App\Entity\FreezerItem;
 use App\Entity\FreezerItemCategory;
-use App\Entity\User;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -15,76 +14,62 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Security\Core\Security;
 
 class FreezerItemType extends AbstractType
 {
-    private Security $security;
-
-    public function __construct(Security $security)
+    public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $this->security = $security;
-    }
+        /** @var FreezerItem $item */
+        $item = $options['data'];
+        $isPersisted = $item->getId() !== null;
 
-    /**
-     * @param FormBuilderInterface $builder
-     * @param array $options
-     */
-    public function buildForm(FormBuilderInterface $builder, array $options)
-    {
-        $builder->add('description', TextType::class, [
-                'attr' => ['placeholder' => 'description'],
-                'label' => false,
-            ])
+        $builder
             ->add('category', EntityType::class, [
-                'placeholder' => 'choose a category',
                 'class' => FreezerItemCategory::class,
-                'label' => false,
+                'query_builder' => static fn (EntityRepository $er) => $er->createQueryBuilder('c')->orderBy('c.name'),
+                'placeholder' => 'choose a category',
                 'choice_label' => 'name',
-                'choice_attr' => function($choice, $key, $value) {
-                    /** @var FreezerItemCategory $choice */
-                    return ['data-default-validity' => $choice->getDefaultValidity()];
-                },
-                'disabled' => $this->isPersisted($options['data']),
+                'choice_attr' => static fn (FreezerItemCategory $category): array => [
+                    'data-default-validity' => $category->getDefaultValidity(),
+                ],
+                'label' => 'Category',
+                'disabled' => $isPersisted,
+            ])
+            ->add('description', TextType::class, [
+                'label' => 'Description',
+                'attr' => ['placeholder' => 'e.g. chicken curry'],
             ])
             ->add('dateExpiry', DateType::class, [
                 'label' => 'Expires on',
                 'widget' => 'single_text',
-                'html5' => true,
             ])
             ->add('quantity', IntegerType::class, [
-                'attr' => ['placeholder' => 'quantity'],
-                'label' => false,
+                'label' => 'Quantity',
+                'attr' => ['min' => 0, 'inputmode' => 'numeric'],
+                'help' => $isPersisted ? 'Set to 0 to remove the item from the freezer.' : null,
             ])
             ->add('unit', ChoiceType::class, [
                 'choices' => FreezerItem::UNITS,
-                'label' => false,
-                'disabled' => $this->isPersisted($options['data']),
-            ])
-        ;
-        $user = $this->security->getUser();
-        if ($user instanceof User && $user->getHouse()->getFreezers()->count() > 1) {
+                'label' => 'Unit',
+                'disabled' => $isPersisted,
+            ]);
+
+        if (\count($options['freezers']) > 1) {
             $builder->add('freezer', EntityType::class, [
                 'class' => Freezer::class,
-                'choices' => $user->getHouse()->getFreezers(),
+                'choices' => $options['freezers'],
                 'choice_label' => 'name',
-                'label' => 'move to',
+                'label' => 'Freezer',
             ]);
         }
     }
 
-    /**
-     * @param OptionsResolver $resolver
-     */
-    public function configureOptions(OptionsResolver $resolver)
+    public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => FreezerItem::class,
+            'freezers' => [],
         ]);
-    }
-
-    private function isPersisted(FreezerItem $item)
-    {
-        return ($item->getId() !== null);
+        $resolver->setAllowedTypes('freezers', 'iterable');
     }
 }

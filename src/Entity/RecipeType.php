@@ -2,29 +2,22 @@
 
 namespace App\Entity;
 
+use App\Repository\RecipeTypeRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\RecipeTypeRepository")
- */
+#[ORM\Entity(repositoryClass: RecipeTypeRepository::class)]
 class RecipeType
 {
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=255, unique=true)
-     */
-    private $name;
+    #[ORM\Column(length: 255, unique: true)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\Column(type="string", length=50)
-     */
-    private $imageName;
+    #[ORM\Column(length: 50)]
+    private ?string $imageName = null;
 
     public function getId(): ?int
     {
@@ -36,7 +29,7 @@ class RecipeType
         return $this->name;
     }
 
-    public function setName(string $name): self
+    public function setName(string $name): static
     {
         $this->name = $name;
 
@@ -48,7 +41,7 @@ class RecipeType
         return $this->imageName;
     }
 
-    public function setImageName(string $imageName): self
+    public function setImageName(string $imageName): static
     {
         $this->imageName = $imageName;
 

@@ -1,0 +1,40 @@
+services:
+  php:
+    build: docker/php
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/app
+      - var_data:/app/var   # cache and logs stay off the Windows bind mount (faster, no rmdir errors)
+      - vendor_data:/app/vendor   # PHP reads thousands of vendor files per request: far too slow over the Windows bind mount
+    environment:
+      DATABASE_URL: "mysql://app:app@database:3306/homesuite?serverVersion=8.4.0&charset=utf8mb4"
+      MAILER_DSN: "smtp://mailer:1025"
+      # set to "debug" to enable Xdebug
+      XDEBUG_MODE: "${XDEBUG_MODE:-off}"
+    depends_on:
+      - database
+      - mailer
+
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: homesuite
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"   # reachable from PhpStorm's DB tool on localhost:3307
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro   # *.sql dumps here are imported on first start
+
+  mailer:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"   # web UI to read emails sent by the app
+
+volumes:
+  db_data:
+  var_data:
+  vendor_data:

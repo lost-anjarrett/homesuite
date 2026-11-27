@@ -1,0 +1,60 @@
+# Upgrading production from the Symfony 4.3 version
+
+The 7.4 version keeps the same database: same tables, same data. Two things change and need a
+one-time manual step on the production server:
+
+1. **Migration metadata table.** Doctrine Migrations 2.2 (Symfony 4.3 app) recorded executed migrations in
+   `migration_versions` as bare numbers (`20190907170030`). Migrations 3+ uses `doctrine_migration_versions`
+   with class names (`DoctrineMigrations\Version20190907170030`). Without the step below, `migrate`
+   would replay every migration from the first `CREATE TABLE` and fail.
+2. **`user.roles` column.** Converted from PHP-serialized text to JSON by migration `Version20261127120000`.
+
+Passwords need nothing: the old argon2i hashes still verify, and each one is rehashed with the current
+algorithm the next time its owner logs in.
+
+## Requirements
+
+- PHP 8.4 with extensions `pdo_mysql`, `intl`, `ctype`, `iconv`
+- MySQL 5.7.8+ or MariaDB 10.2+ (JSON column support). Set `serverVersion` in `DATABASE_URL` to the real version.
+- Composer 2. Node.js is no longer needed.
+
+## Procedure
+
+```bash
+# 0. Back up the database first
+mysqldump --single-transaction homesuite > homesuite-before-7.4.sql
+
+# 1. Deploy the code, then set the environment (in .env.local or real env vars)
+#    APP_ENV=prod
+#    APP_SECRET=<new random value: php -r "echo bin2hex(random_bytes(16));">
+#    DATABASE_URL="mysql://USER:PASS@HOST:3306/homesuite?serverVersion=8.0.36&charset=utf8mb4"
+#    MAILER_DSN=...   (null://null until user admin emails are used)
+
+composer install --no-dev --optimize-autoloader
+php bin/console asset-map:compile
+
+# 2. One-time migration handover (marks the 12 migrations already applied by the old app)
+php bin/console doctrine:migrations:sync-metadata-storage -n
+php bin/console doctrine:migrations:version --add -n \
+    --range-from='DoctrineMigrations\Version20190907170030' \
+    --range-to='DoctrineMigrations\Version20241020174959'
+php bin/console doctrine:migrations:status        # expect: 12 executed, 1 new
+
+# 3. Run the remaining migration (roles to JSON)
+php bin/console doctrine:migrations:migrate -n
+php bin/console doctrine:schema:validate          # only "DROP TABLE migration_versions" may differ
+
+# 4. Once everything works, remove the old metadata table
+php bin/console dbal:run-sql "DROP TABLE migration_versions"
+
+php bin/console cache:clear
+```
+
+Rotate `APP_SECRET`: the old value was committed to git. Changing it logs everybody out once
+(sessions and remember-me cookies).
+
+The web server document root is `public/` (unchanged).
+
+## Rollback
+
+Restore the dump from step 0 and redeploy the `master` branch.
