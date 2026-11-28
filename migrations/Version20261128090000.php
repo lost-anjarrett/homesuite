@@ -17,6 +17,12 @@ use Doctrine\Migrations\AbstractMigration;
  */
 final class Version20261128090000 extends AbstractMigration
 {
+    // MariaDB commits implicitly on every schema change: no wrapping transaction
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function getDescription(): string
     {
         return 'Split freezers into freezer > racks, existing freezers become racks';

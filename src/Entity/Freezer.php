@@ -33,7 +33,8 @@ class Freezer implements HouseOwnedInterface
 
     /** @var Collection<int, Rack> */
     #[ORM\OneToMany(targetEntity: Rack::class, mappedBy: 'freezer', cascade: ['persist'])]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    // SortDirection: PHP 8.6 enum, provided by symfony/polyfill-php86 until then
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $racks;
 
     public function __construct()
