@@ -4,3 +4,8 @@ doctrine_migrations:
         # as migrations classes should NOT be autoloaded
         'DoctrineMigrations': '%kernel.project_dir%/migrations'
     enable_profiler: false
+    # MariaDB/MySQL commit implicitly on every schema change (CREATE, ALTER...), so a migration
+    # cannot run inside one transaction anyway. With this, newly generated migrations override
+    # isTransactional() to false (the existing ones do it by hand), which avoids the "transaction is
+    # already committed" deprecation. Back up the database before migrating production.
+    transactional: false

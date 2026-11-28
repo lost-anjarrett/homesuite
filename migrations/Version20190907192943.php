@@ -12,6 +12,12 @@ use Doctrine\Migrations\AbstractMigration;
  */
 final class Version20190907192943 extends AbstractMigration
 {
+    // MariaDB commits implicitly on every schema change: no wrapping transaction
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function getDescription() : string
     {
         return '';

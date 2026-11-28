@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use Doctrine\DBAL\Schema\DefaultExpression\CurrentTimestamp;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -11,10 +12,10 @@ use Doctrine\ORM\Mapping as ORM;
  */
 trait DefaultDatetimeTrait
 {
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => new CurrentTimestamp()])]
     protected ?\DateTime $dateCreation = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, options: ['default' => new CurrentTimestamp()])]
     protected ?\DateTime $dateUpdate = null;
 
     public function getInsertDate(): ?\DateTime

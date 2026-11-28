@@ -139,6 +139,33 @@ final class FreezerTest extends AppWebTestCase
         self::assertSelectorTextContains('.item-list', 'Lasagna');
     }
 
+    /**
+     * Regression: EntityType does not translate choice labels by default, the list showed "category.cooked meal".
+     */
+    public function testCategoriesAreTranslated(): void
+    {
+        $user = $this->createUser('me@example.com');
+        $freezer = $this->createFreezer($user->getHouse());
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', "/freezer/{$freezer->getId()}/item/add");
+        $labels = $crawler->filter('select[name="freezer_item[category]"] option[value!=""]')->each(static fn ($o) => $o->text());
+        self::assertContains('Plat cuisiné', $labels);
+        self::assertContains('Volaille', $labels);
+        self::assertEmpty(array_filter($labels, static fn (string $l) => str_starts_with($l, 'category.')));
+
+        $user->setLocale('en');
+        $this->em()->flush();
+        $crawler = $this->client->request('GET', "/freezer/{$freezer->getId()}/item/add");
+        self::assertContains('Cooked meal', $crawler->filter('select[name="freezer_item[category]"] option')->each(static fn ($o) => $o->text()));
+
+        // Same trap on the recipe types
+        $crawler = $this->client->request('GET', '/recipes/add');
+        $types = $crawler->filter('select[name="recipe[type]"] option[value!=""]')->each(static fn ($o) => $o->text());
+        self::assertContains('Main course', $types);
+        self::assertEmpty(array_filter($types, static fn (string $l) => str_starts_with($l, 'recipe_type.')));
+    }
+
     public function testAddAnotherKeepsTheFormOpenOnTheSameRack(): void
     {
         $me = $this->createUser('me@example.com');
