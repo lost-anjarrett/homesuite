@@ -2,124 +2,124 @@
 
 namespace App\Entity;
 
+use App\Repository\FreezerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * @ORM\Entity(repositoryClass="App\Repository\FreezerRepository")
- * @ORM\HasLifecycleCallbacks()
+ * A physical freezer of the house, made of racks.
  */
-class Freezer
+#[ORM\Entity(repositoryClass: FreezerRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Freezer implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=100)
-     */
-    private $name;
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\House", inversedBy="freezers")
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $house;
+    #[ORM\ManyToOne(targetEntity: House::class, inversedBy: 'freezers')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?House $house = null;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\FreezerItem", mappedBy="freezer")
-     */
-    private $items;
+    /** @var Collection<int, Rack> */
+    #[ORM\OneToMany(targetEntity: Rack::class, mappedBy: 'freezer', cascade: ['persist'])]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    private Collection $racks;
 
     public function __construct()
     {
-        $this->items = new ArrayCollection();
+        $this->racks = new ArrayCollection();
     }
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    public function setName(string $name): self
+    public function setName(?string $name): static
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * @return House|null
-     */
-    public function getHouse()
+    public function getHouse(): ?House
     {
         return $this->house;
     }
 
-    public function setHouse(House $house = null): self
+    public function setHouse(?House $house): static
     {
         $this->house = $house;
 
         return $this;
     }
 
-    /**
-     * @return Collection|FreezerItem[]
-     */
-    public function getItems(): Collection
+    /** @return Collection<int, Rack> */
+    public function getRacks(): Collection
     {
-        return $this->items;
+        return $this->racks;
     }
 
-    /**
-     * @return Collection|FreezerItem[]
-     */
-    public function getActualItems(): Collection
+    public function addRack(Rack $rack): static
     {
-        $criteria = Criteria::create();
-        $criteria->where(Criteria::expr()->isNull('dateRemoval'));
-
-        return $this->items->matching($criteria);
-    }
-
-    public function addItem(FreezerItem $item): self
-    {
-        if (!$this->items->contains($item)) {
-            $this->items[] = $item;
-            $item->setFreezer($this);
+        if (!$this->racks->contains($rack)) {
+            $rack->setPosition(\count($this->racks));
+            $this->racks->add($rack);
+            $rack->setFreezer($this);
         }
 
         return $this;
     }
 
-    public function removeItem(FreezerItem $item): self
+    public function removeRack(Rack $rack): static
     {
-        if ($this->items->contains($item)) {
-            $this->items->removeElement($item);
-            // set the owning side to null (unless already changed)
-            if ($item->getFreezer() === $this) {
-                $item->setFreezer(null);
-            }
-        }
+        $this->racks->removeElement($rack);
 
         return $this;
+    }
+
+    /**
+     * Items still in the freezer, all racks together.
+     *
+     * @return list<FreezerItem>
+     */
+    public function getActualItems(): array
+    {
+        $items = [];
+        foreach ($this->racks as $rack) {
+            array_push($items, ...$rack->getActualItems());
+        }
+        usort($items, static fn (FreezerItem $a, FreezerItem $b) => $a->getDateExpiry() <=> $b->getDateExpiry());
+
+        return $items;
+    }
+
+    /**
+     * Items to eat soon or already expired, all racks together.
+     *
+     * @return list<FreezerItem>
+     */
+    public function getItemsToEatSoon(): array
+    {
+        return array_values(array_filter(
+            $this->getActualItems(),
+            static fn (FreezerItem $item) => $item->expiresSoon() || $item->hasExpired(),
+        ));
     }
 }

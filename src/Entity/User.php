@@ -2,127 +2,128 @@
 
 namespace App\Entity;
 
+use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\UserRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class User implements UserInterface
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[UniqueEntity(fields: ['email'], message: 'There is already an account with this email.')]
+class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=180, unique=true)
-     */
-    private $email;
+    #[ORM\Column(length: 180, unique: true)]
+    #[Assert\NotBlank]
+    #[Assert\Email]
+    private ?string $email = null;
 
-    /**
-     * @ORM\Column(type="array")
-     */
-    private $roles = [];
+    /** @var list<string> */
+    #[ORM\Column]
+    private array $roles = [];
 
-    /**
-     * @var string The hashed password
-     * @ORM\Column(type="string")
-     */
-    private $password;
+    /** The hashed password */
+    #[ORM\Column]
+    private ?string $password = null;
 
-    /**
-     * @ORM\Column(type="string", length=255, nullable=true)
-     */
-    private $name;
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\Column(type="boolean")
-     */
-    private $active;
+    #[ORM\Column]
+    private bool $active = true;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\House", inversedBy="habitants")
-     */
-    private $house;
+    #[ORM\ManyToOne(targetEntity: House::class, inversedBy: 'habitants')]
+    private ?House $house = null;
 
+    /** Who sent the invitation this account was created from (null: created before invitations, or by command) */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $invitedBy = null;
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getInvitedBy(): ?User
+    {
+        return $this->invitedBy;
+    }
+
+    public function setInvitedBy(?User $invitedBy): static
+    {
+        $this->invitedBy = $invitedBy;
+
+        return $this;
+    }
+
+    /** Interface language */
+    #[ORM\Column(length: 5, options: ['default' => 'fr'])]
+    #[Assert\Choice(choices: self::LOCALES)]
+    private string $locale = 'fr';
+
+    public const LOCALES = ['fr', 'en'];
+
+    public function getLocale(): string
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(string $locale): static
+    {
+        $this->locale = $locale;
+
+        return $this;
+    }
+
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getEmail()
+    public function getEmail(): ?string
     {
         return $this->email;
     }
 
-    /**
-     * @param string $email
-     *
-     * @return User
-     */
-    public function setEmail(string $email): self
+    public function setEmail(string $email): static
     {
         $this->email = $email;
 
         return $this;
     }
 
-    /**
-     * A visual identifier that represents this user.
-     *
-     * @see UserInterface
-     */
-    public function getUsername(): string
+    public function getUserIdentifier(): string
     {
         return (string) $this->email;
     }
 
-    /**
-     * @see UserInterface
-     */
+    /** @return list<string> */
     public function getRoles(): array
     {
         $roles = $this->roles;
-        // guarantee every user at least has ROLE_USER
         $roles[] = 'ROLE_USER';
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
-    /**
-     * @param array $roles
-     *
-     * @return User
-     */
-    public function setRoles(array $roles): self
+    /** @param list<string> $roles */
+    public function setRoles(array $roles): static
     {
         $this->roles = $roles;
 
         return $this;
     }
 
-    /**
-     * @see UserInterface
-     */
-    public function getPassword(): string
+    public function getPassword(): ?string
     {
-        return (string) $this->password;
+        return $this->password;
     }
 
-    public function setPassword(string $password): self
+    public function setPassword(string $password): static
     {
         $this->password = $password;
 
@@ -130,76 +131,57 @@ class User implements UserInterface
     }
 
     /**
-     * @see UserInterface
+     * Keep only a hash of the password hash in the session.
      */
-    public function getSalt()
+    public function __serialize(): array
     {
-        // not needed when using the "bcrypt" algorithm in security.yaml
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', (string) $this->password);
+
+        return $data;
     }
 
-    /**
-     * @see UserInterface
-     */
-    public function eraseCredentials()
+    #[\Deprecated]
+    public function eraseCredentials(): void
     {
-        // If you store any temporary, sensitive data on the user, clear it here
-        // $this->plainPassword = null;
+        // credentials are erased in __serialize() since Symfony 7.3
     }
 
-    /**
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @param string|null $name
-     *
-     * @return User
-     */
-    public function setName(string $name = null): self
+    public function setName(?string $name): static
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * @return bool|null
-     */
-    public function getActive()
+    public function getDisplayName(): string
+    {
+        return $this->name ?: (string) $this->email;
+    }
+
+    public function isActive(): bool
     {
         return $this->active;
     }
 
-    /**
-     * @param bool $active
-     *
-     * @return User
-     */
-    public function setActive(bool $active): self
+    public function setActive(bool $active): static
     {
         $this->active = $active;
 
         return $this;
     }
 
-    /**
-     * @return House|null
-     */
-    public function getHouse()
+    public function getHouse(): ?House
     {
         return $this->house;
     }
 
-    /**
-     * @param House|null $house
-     *
-     * @return User
-     */
-    public function setHouse(House $house = null): self
+    public function setHouse(?House $house): static
     {
         $this->house = $house;
 

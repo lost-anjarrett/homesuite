@@ -1,97 +1,95 @@
 <?php
 
-
 namespace App\Service;
-
 
 use App\Entity\Breakfast;
 use App\Entity\Day;
 use App\Entity\Dinner;
 use App\Entity\Lunch;
+use App\Entity\Meal;
 use App\Entity\Menu;
-use Doctrine\Common\Collections\Collection;
 
 class MenuService
 {
-    public function getMenuDays(Menu $menu, \DateTime $startFrom)
-    {
-        $newDays = $this->fillPlanningWithNewDays($menu, $startFrom);
+    public const DAYS_SHOWN = 7;
 
-        return  $this->sortDays($newDays->getValues());
+    /** Meal types in display order, with their class */
+    public const MEAL_TYPES = [
+        'breakfast' => Breakfast::class,
+        'lunch' => Lunch::class,
+        'dinner' => Dinner::class,
+    ];
+
+    /** Monday of the week holding $date */
+    public static function weekStart(\DateTimeInterface $date): \DateTime
+    {
+        return \DateTime::createFromInterface($date)->setTime(0, 0)->modify('monday this week');
     }
 
     /**
-     * Function will add empty days between already planned days (those with at least one meal registered)
+     * The 7 days from $monday: planned days from the database, completed with unsaved empty ones.
+     * Every day has its three meals, in MEAL_TYPES order.
      *
-     * @return Day[]|Collection
-     * @throws \Exception
+     * @return list<Day>
      */
-    private function fillPlanningWithNewDays(Menu $menu, \DateTime $startFrom)
+    public function getWeek(Menu $menu, \DateTimeInterface $monday): array
     {
-        $nextNewDays = $this->getNextWeek($menu, $startFrom);
-        $plannedDays = $menu->getPlannedDays($startFrom);
+        $start = \DateTime::createFromInterface($monday)->setTime(0, 0);
+        $end = (clone $start)->modify('+'.self::DAYS_SHOWN.' days');
 
-        foreach ($nextNewDays as $nextNewDay) {
-            if (!$this->isDayPlanned($nextNewDay, $plannedDays)) {
-                $plannedDays->add($nextNewDay);
+        $planned = [];
+        foreach ($menu->getPlannedDays($start) as $day) {
+            if ($day->getDate() < $end) {
+                $planned[$day->getDate()->format('Y-m-d')] ??= $day;
             }
         }
 
-        return $plannedDays;
+        $week = [];
+        for ($i = 0; $i < self::DAYS_SHOWN; ++$i) {
+            $date = (clone $start)->modify("+$i days");
+            $day = $planned[$date->format('Y-m-d')] ?? (new Day())->setMenu($menu)->setDate($date);
+            foreach (array_keys(self::MEAL_TYPES) as $type) {
+                $this->mealOf($day, $type);
+            }
+            $week[] = $day;
+        }
+
+        return $week;
     }
 
     /**
-     * Returns the current day + the next {days} days
-     *
-     * @param Menu $menu
-     * @param int $numberOfDays
-     *
-     * @return array|Day[]
-     * @throws \Exception
+     * The day of the menu at $date, created (not yet flushed) when nothing is planned yet.
      */
-    private function getNextWeek(Menu $menu, \DateTime $startFrom): array
+    public function findOrCreateDay(Menu $menu, \DateTimeInterface $date): Day
     {
-        $nextDays = [];
-        for ($i = 0; $i <= 7; $i++) {
-            $date = clone $startFrom;
-            $nextDays[] = $this->getNewDay($menu, $date->add(new \DateInterval('P'.$i.'D')));
+        $start = \DateTime::createFromInterface($date)->setTime(0, 0);
+        foreach ($menu->getPlannedDays($start) as $day) {
+            if ($day->getDate()->format('Y-m-d') === $start->format('Y-m-d')) {
+                return $day;
+            }
         }
 
-        return $nextDays;
-    }
-
-    private function getNewDay(Menu $menu, \DateTime $date)
-    {
-        $day = new Day();
-        $day->setMenu($menu);
-        $day->setDate($date);
-        $breakfast = new Breakfast();
-        $day->addMeal($breakfast);
-        $lunch = new Lunch();
-        $day->addMeal($lunch);
-        $dinner = new Dinner();
-        $day->addMeal($dinner);
+        $day = (new Day())->setDate($start);
+        $menu->addDay($day);
 
         return $day;
     }
 
-    private function isDayPlanned(Day $day, Collection $plannedDays)
-    {
-        return $plannedDays->exists(function ($key, Day $plannedDay) use ($day) {
-            return $day->getDate() == $plannedDay->getDate();
-        });
-    }
-
     /**
-     * @param array $days
-     *
-     * @return array
+     * The meal of that type in the day, added when missing.
      */
-    private function sortDays(array $days)
+    public function mealOf(Day $day, string $type): Meal
     {
-        usort($days, function (Day $a, Day $b) {
-            return $a->getDate()->getTimestamp() - $b->getDate()->getTimestamp();
-        });
-        return $days;
+        foreach ($day->getMeals() as $meal) {
+            if ($meal->getType() === $type) {
+                return $meal;
+            }
+        }
+
+        $class = self::MEAL_TYPES[$type] ?? throw new \InvalidArgumentException("Unknown meal type \"$type\".");
+        $meal = new $class();
+        $day->addMeal($meal);
+
+        return $meal;
     }
 }

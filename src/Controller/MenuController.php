@@ -2,117 +2,128 @@
 
 namespace App\Controller;
 
-use App\Entity\Breakfast;
-use App\Entity\Day;
-use App\Entity\Dinner;
-use App\Entity\House;
-use App\Entity\Lunch;
-use App\Entity\Meal;
 use App\Entity\Menu;
 use App\Entity\User;
-use App\Form\BreakfastType;
-use App\Form\DayType;
-use App\Form\MealType;
-use App\Form\PlanningType;
-use App\Repository\MealRepository;
 use App\Service\MenuService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
-use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/**
- * Class MenuController
- *
- * @package App\Controller
- *
- * @Route("/menu", name="menu_")
- */
+#[Route('/menu', name: 'menu_')]
 class MenuController extends AbstractController
 {
-    /**
-     * @Route("/", name="home")
-     * @param EntityManagerInterface $manager
-     * @param Request $request
-     * @param MenuService $menuService
-     *
-     * @return Response
-     * @throws \Exception
-     */
-    public function home(EntityManagerInterface $manager, Request $request, MenuService $menuService): Response
+    /** Navigation is limited to about one year back and forth. */
+    private const MAX_DAYS_AWAY = 366;
+
+    /** Meal fields the page can save, one at a time */
+    private const FIELDS = ['description', 'notes', 'recipeUrl'];
+
+    #[Route('/', name: 'home', methods: ['GET'])]
+    public function home(Request $request, EntityManagerInterface $manager, MenuService $menuService, #[CurrentUser] User $user): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
-        /** @var Menu $menu */
-        $menu = $manager
-            ->getRepository(Menu::class)
-            ->findOneBy(['house' => $user->getHouse()])
-        ;
+        $menu = $this->menuOf($user, $manager);
 
-        if ($menu === null) {
-            return $this->redirectToRoute('menu_new');
-        }
+        // The page is tied to an absolute week, never to "today": a tab left open for days
+        // must keep saving onto the days it displays.
+        $monday = MenuService::weekStart($this->date((string) $request->query->get('from', '')) ?? new \DateTime('today'));
 
-        $offset = $request->query->get('offset') ?: '+0';
-        $plannedDays = $menuService->getMenuDays($menu, new \DateTime('today '.$offset.' days'));
-
-        $form = $this->createForm(PlanningType::class, ['days' => $plannedDays]);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $days = $form->getData()['days'];
-            foreach ($days as $day) {
-                $manager->persist($day);
+        $days = [];
+        foreach ($menuService->getWeek($menu, $monday) as $day) {
+            $meals = [];
+            foreach (array_keys(MenuService::MEAL_TYPES) as $type) {
+                $meals[$type] = $menuService->mealOf($day, $type);
             }
-            $manager->flush();
-
-            // If it was called from AJAX , no need to render whole view
-            if ($request->isXmlHttpRequest()) {
-                return new Response('OK');
-            }
+            $days[] = ['date' => $day->getDate(), 'meals' => $meals];
         }
 
         return $this->render('menu/index.html.twig', [
-            'form' => $form->createView(),
-            'offsets' => [
-                'm7' => $offset -7,
-                'm1' => $offset -1,
-                'offset' => $offset,
-                'p1' => $offset +1,
-                'p7' => $offset +7,
-            ],
+            'days' => $days,
+            'monday' => $monday,
+            'sunday' => (clone $monday)->modify('+6 days'),
+            'today' => new \DateTime('today'),
+            'this_week' => MenuService::weekStart(new \DateTime('today')),
         ]);
     }
 
     /**
-     * @Route("/new", name="new")
-     * 
-     * @param EntityManagerInterface $manager
-     *
-     * @return \Symfony\Component\HttpFoundation\RedirectResponse
+     * Saves ONE field of ONE meal. Two people editing the same week never overwrite each other's other fields.
+     * 204 when saved, 422 with {"error": "..."} when the value is invalid.
      */
-    public function newMenu(EntityManagerInterface $manager)
-    {
-        /** @var User $user */
-        $user = $this->getUser();
-        $house = $user->getHouse();
-
-        if ($house === null) {
-            return $this->redirectToRoute('new_house');
+    #[Route('/meal', name: 'meal_save', methods: ['POST'])]
+    public function saveMeal(
+        Request $request,
+        EntityManagerInterface $manager,
+        MenuService $menuService,
+        ValidatorInterface $validator,
+        #[CurrentUser] User $user,
+    ): Response {
+        $payload = $request->getPayload();
+        if (!$this->isCsrfTokenValid('menu-meal', $payload->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
 
-        $menu = new Menu();
-        $menu->setHouse($house);
-        $manager->persist($menu);
+        $date = $this->date($payload->getString('date'));
+        $type = $payload->getString('type');
+        $field = $payload->getString('field');
+        if ($date === null || !isset(MenuService::MEAL_TYPES[$type]) || !\in_array($field, self::FIELDS, true)) {
+            return new JsonResponse(['error' => 'Bad request'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $value = trim($payload->getString('value'));
+        $value = $value === '' ? null : $value;
+        if ($field === 'recipeUrl' && $value !== null && !preg_match('~^https?://~i', $value)) {
+            $value = 'https://'.$value;
+        }
+
+        $menu = $this->menuOf($user, $manager);
+        $day = $menuService->findOrCreateDay($menu, $date);
+        $meal = $menuService->mealOf($day, $type);
+        $meal->{'set'.ucfirst($field)}($value);
+        $meal->setCreator($meal->getCreator() ?? $user);
+
+        $violations = $validator->validateProperty($meal, $field);
+        if (\count($violations) > 0) {
+            $manager->detach($meal);
+
+            return new JsonResponse(['error' => $violations[0]->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $manager->persist($day);
         $manager->flush();
 
-        return $this->redirectToRoute('menu_home');
+        return new Response('', Response::HTTP_NO_CONTENT);
+    }
+
+    private function menuOf(User $user, EntityManagerInterface $manager): Menu
+    {
+        $menu = $user->getHouse()->getMenu();
+        if ($menu === null) {
+            $menu = new Menu();
+            $user->getHouse()->setMenu($menu);
+            $manager->persist($menu);
+            $manager->flush();
+        }
+
+        return $menu;
+    }
+
+    /**
+     * A Y-m-d date within about one year around today, null otherwise.
+     */
+    private function date(string $value): ?\DateTime
+    {
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return null;
+        }
+
+        $daysAway = abs((int) (new \DateTime('today'))->diff($date)->format('%r%a'));
+
+        return $daysAway <= self::MAX_DAYS_AWAY ? $date : null;
     }
 }

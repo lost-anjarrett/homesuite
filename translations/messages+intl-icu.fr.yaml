@@ -1,0 +1,288 @@
+# Interface texts, French (default language). ICU message format: plurals with {count, plural, ...}.
+nav.main: Navigation principale
+nav.menu: Menu
+nav.freezer: Congélateur
+nav.recipes: Recettes
+nav.house: Maison
+
+action.add: Ajouter
+action.cancel: Annuler
+action.create: Créer
+action.delete: Supprimer
+action.rename: Renommer
+action.save: Enregistrer
+
+freezer.summary: "{items, plural, =0 {Aucun article} one {# article} other {# articles}} · {racks, plural, one {# tiroir} other {# tiroirs}}"
+freezer.add_item: Ajouter un article
+freezer.freezers: Congélateurs
+freezer.racks: Tiroirs
+freezer.to_eat_soon: "{count, plural, one {<strong>1 article</strong> à consommer vite} other {<strong># articles</strong> à consommer vite}}, tous tiroirs"
+freezer.to_eat_soon_title: À consommer vite, tous tiroirs
+freezer.nothing_soon: Rien à consommer en urgence.
+freezer.rack_empty: Ce tiroir est vide.
+freezer.quantity_hint: "À 0, l'article sort du congélateur. Touchez un article pour le modifier ou le changer de tiroir."
+freezer.manage_racks: Gérer les tiroirs
+freezer.expired_since: "{days, plural, =0 {périmé aujourd'hui} one {périmé depuis 1 jour} other {périmé depuis # jours}}"
+freezer.expires_in: "{days, plural, =0 {à consommer aujourd'hui} one {demain} other {dans # jours}}"
+freezer.less: "Retirer une portion : {item}"
+freezer.more: "Ajouter une portion : {item}"
+freezer.none: Pas encore de congélateur.
+freezer.new: Nouveau congélateur
+freezer.name: Nom
+freezer.name_placeholder: ex. Congélateur du garage
+freezer.new_hint: Un premier tiroir est créé, vous pourrez en ajouter d'autres.
+
+item.new_title: Nouvel article
+item.edit_title: Modifier l'article
+item.description: Description
+item.description_placeholder: "Qu'est-ce que c'est ?"
+item.suggestions_hint: Vos articles déjà congelés vous sont proposés pendant la saisie.
+item.category: Catégorie
+item.category_placeholder: Choisir
+item.quantity: Quantité
+item.unit: Unité
+item.less: Moins
+item.more: Plus
+item.zero_hint: "À 0, l'article sort du congélateur."
+item.rack: Tiroir
+item.expiry: À consommer avant
+item.expiry_hint: "Calculée d'après la catégorie : environ {days} jours au congélateur."
+item.add_another: Ajouter un autre après
+item.add_another_hint: "Pratique en rentrant des courses : le formulaire reste ouvert."
+item.remove: Sortir du congélateur
+item.remove_confirm: Sortir cet article du congélateur ?
+
+rack.manage_title: Tiroirs
+rack.name: Nom du tiroir
+rack.default_name: "Tiroir {number}"
+rack.item_count: "{count, plural, =0 {Vide} one {1 article} other {# articles}}"
+rack.add_title: Ajouter un tiroir
+rack.add: Ajouter le tiroir
+rack.delete_confirm: "Supprimer le tiroir « {rack} » ?"
+rack.delete_hint: "Seul un tiroir qui n'a jamais contenu d'article peut être supprimé, pour garder l'historique."
+
+flash.freezer_created: Congélateur créé. Donnez un nom à ses tiroirs.
+flash.rack_added: Tiroir ajouté.
+flash.rack_renamed: Tiroir renommé.
+flash.rack_name_invalid: Le nom du tiroir ne peut pas être vide.
+flash.rack_not_empty: Ce tiroir ne peut pas être supprimé.
+flash.rack_deleted: Tiroir supprimé.
+flash.item_added: "« {item} » ajouté au tiroir {rack}."
+flash.item_updated: Article modifié.
+flash.item_removed: Article sorti du congélateur.
+
+unit.persons: pers.
+unit.grams: g
+unit.milliliters: ml
+unit.percents: "%"
+unit.units: unités
+
+"category.bread": Pain
+"category.cooked meal": Plat cuisiné
+"category.fruit / veg.": Fruits et légumes
+"category.meat (chicken)": Volaille
+"category.meat (pork,lamb,veal)": Porc, agneau, veau
+"category.meat (beef,poultry)": Bœuf
+"category.ground meat": Viande hachée
+"category.fish, crustacean": Poisson, crustacés
+"category.pastry": Pâte à tarte, viennoiserie
+"category.cake": Gâteau
+"category.cheese, butter": Fromage, beurre
+
+house.habitants: Habitants
+house.settings: Réglages
+house.language: Langue
+house.logout: Se déconnecter
+flash.house_created: Bienvenue à la maison !
+house.new_title: Votre maison
+house.new_intro: "Donnez un nom à votre maison : vous pourrez ensuite planifier les repas et suivre le contenu du congélateur."
+house.name: Nom de la maison
+house.name_placeholder: ex. Casa de Popol
+house.create: Créer ma maison
+flash.house_renamed: Maison renommée.
+flash.freezer_renamed: Congélateur renommé.
+flash.name_invalid: Le nom ne peut pas être vide.
+freezer.rename_hint: Le nom du congélateur, affiché en haut de sa page.
+form.name: Nom
+
+login.title: Connexion
+login.email: E-mail
+login.password: Mot de passe
+login.remember_me: Rester connecté
+login.submit: Se connecter
+
+meal.breakfast: Matin
+meal.lunch: Midi
+meal.dinner: Soir
+
+menu.change_week: Changer de semaine
+menu.previous_week: Semaine précédente
+menu.next_week: Semaine suivante
+menu.week_of: "Semaine du {date}"
+menu.week_range: "{start} au {end}"
+menu.back_to_this_week: Revenir à cette semaine
+menu.today: "Aujourd'hui"
+menu.add: + Ajouter
+menu.notes_and_recipe: Notes et recette
+menu.notes_and_recipe_for: "Notes et recette, {meal} du {day}"
+menu.notes: Notes
+menu.recipe_url: Lien de la recette
+menu.open_recipe: Ouvrir la recette
+menu.saving: Enregistrement...
+menu.saved: Enregistré
+menu.not_saved: "Non enregistré ! Nouvel essai à votre prochaine modification."
+menu.invalid: Non enregistré, corrigez le champ en rouge.
+menu.leave_unsaved: "Des modifications ne sont pas encore enregistrées. Quitter quand même ?"
+menu.needs_javascript: Le menu a besoin de JavaScript pour enregistrer vos modifications.
+
+recipe.count: "{count, plural, =0 {Aucune recette} one {1 recette} other {# recettes}}"
+recipe.add: Ajouter une recette
+recipe.none: "Pas encore de recette."
+recipe.new_title: Nouvelle recette
+recipe.edit_title: Modifier la recette
+recipe.title: Titre
+recipe.type: Type
+recipe.type_placeholder: Choisir un type
+recipe.details: Description
+recipe.url: Lien vers la recette
+recipe.comments: Commentaires
+recipe.comments_placeholder: "ex. réduire le sucre de 20 % avec des fruits secs"
+recipe.open: Ouvrir la recette
+flash.recipe_added: Recette enregistrée.
+flash.recipe_updated: Recette modifiée.
+
+recipe_type.starter: Entrée
+recipe_type.main: Plat
+recipe_type.dessert: Dessert
+recipe_type.salad: Salade
+recipe_type.appetizers: Apéritif
+recipe_type.soup: Soupe
+
+form.email: E-mail
+login.forgot: Mot de passe oublié ?
+login.invitation_only: "Pas de compte ? Demandez une invitation à quelqu'un de votre maison."
+
+reset.title: Mot de passe oublié
+reset.intro: "Indiquez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe."
+reset.send: Envoyer le lien
+reset.back_to_login: Retour à la connexion
+reset.check_title: Vérifiez vos e-mails
+reset.check_body: "Si un compte existe pour cette adresse, un e-mail vient de partir avec un lien valable 1 heure."
+reset.check_hint: Rien reçu ? Regardez dans les indésirables, ou recommencez dans 15 minutes.
+reset.new_title: Nouveau mot de passe
+reset.save: Enregistrer le mot de passe
+reset.invalid_link: "Ce lien n'est plus valable. Demandez-en un nouveau."
+reset.done: Mot de passe changé. Vous pouvez vous connecter.
+
+password.title: Mot de passe
+password.change: Changer le mot de passe
+password.current: Mot de passe actuel
+password.new: Nouveau mot de passe
+password.repeat: Confirmer le mot de passe
+password.rules: "Au moins {min} caractères."
+
+members.title: Membres de la maison
+members.you: vous
+members.owner: Propriétaire
+members.manage: Gérer
+members.make_owner: Le nommer propriétaire
+members.owner_confirm: "{name} deviendra propriétaire de la maison et gérera les membres. Continuer ?"
+members.remove: Retirer de la maison
+members.remove_confirm: "Retirer {name} de la maison ? Son compte est conservé."
+members.invite_title: "Inviter quelqu'un"
+members.email_placeholder: prenom@exemple.fr
+members.invite_hint: "La personne reçoit un lien valable 7 jours pour créer son compte et rejoindre la maison."
+members.invite: "Envoyer l'invitation"
+members.pending: Invitations en attente
+members.expires: "Valable jusqu'au {date}"
+members.cancel_invitation: Annuler
+members.only_owner: "Seul le propriétaire ({owner}) peut inviter ou retirer des membres."
+members.leave: Quitter la maison
+members.leave_confirm: "Quitter « {house} » ? Vous n'aurez plus accès à son menu ni à son congélateur."
+members.owner_leave_hint: "Pour quitter la maison, nommez d'abord un autre propriétaire."
+members.already_member: Cette personne fait déjà partie de la maison.
+
+invitation.title: "Rejoindre « {house} »"
+invitation.register_intro: "{inviter} vous invite dans la maison « {house} ». Choisissez votre prénom et un mot de passe."
+invitation.register: Créer mon compte
+invitation.join_intro: "Vous êtes connecté en tant que {email}. Rejoindre la maison « {house} » avec ce compte ?"
+invitation.join: "Rejoindre « {house} »"
+invitation.login_first: "Un compte existe déjà pour {email}. Connectez-vous, puis rouvrez le lien de l'invitation."
+invitation.already_in_house: "Vous faites déjà partie de « {current} ». Quittez-la depuis la page des membres pour rejoindre « {house} »."
+invitation.invalid_title: Invitation expirée
+invitation.invalid_body: "Ce lien d'invitation n'est plus valable : il a expiré, a déjà servi ou a été annulé. Demandez une nouvelle invitation."
+
+profile.title: Mon profil
+profile.me: Moi
+profile.name: Prénom
+profile.language: Langue
+profile.email: Adresse e-mail
+profile.change_email: "Changer d'adresse"
+profile.new_email: Nouvelle adresse
+profile.change_email_hint: "Un lien de confirmation est envoyé à la nouvelle adresse. L'actuelle reste active en attendant."
+profile.send_confirmation: Envoyer la confirmation
+profile.email_taken: Cette adresse est déjà utilisée.
+
+admin.title: Administration
+admin.houses: "{count, plural, one {1 maison} other {# maisons}}"
+admin.house_summary: "{members, plural, one {1 membre} other {# membres}} · propriétaire : {owner}"
+admin.users: "{count, plural, one {1 compte} other {# comptes}}"
+admin.no_house: Sans maison
+admin.admin: Admin
+admin.inactive: désactivé
+admin.deactivate: Désactiver le compte
+admin.activate: Réactiver le compte
+admin.make_admin: Donner le rôle admin
+admin.remove_admin: Retirer le rôle admin
+admin.create_hint: "Créer un compte sans invitation : bin/console app:user:create email"
+admin.not_yourself: Impossible sur votre propre compte.
+admin.activated: Compte réactivé.
+admin.deactivated: Compte désactivé.
+admin.roles_changed: Rôles modifiés.
+
+flash.invitation_sent: "Invitation envoyée à {email}."
+flash.invitation_cancelled: Invitation annulée.
+flash.member_removed: Membre retiré de la maison.
+flash.owner_changed: Nouveau propriétaire nommé.
+flash.owner_cannot_leave: "Nommez d'abord un autre propriétaire."
+flash.house_left: Vous avez quitté la maison.
+flash.house_joined: Bienvenue dans la maison !
+flash.welcome: Compte créé, bienvenue !
+flash.profile_saved: Profil enregistré.
+flash.password_changed: Mot de passe changé.
+flash.email_change_sent: "Lien de confirmation envoyé à {email}."
+flash.email_link_invalid: "Ce lien de confirmation n'est plus valable."
+flash.email_changed: Adresse e-mail changée.
+
+email.footer: Homesuite, le menu et le congélateur de la maison.
+email.link_fallback: "Le bouton ne marche pas ? Copiez ce lien dans votre navigateur :"
+email.invitation.subject: "Invitation à rejoindre « {house} » sur Homesuite"
+email.invitation.title: "Rejoignez « {house} »"
+email.invitation.body: "{inviter} vous invite à rejoindre la maison « {house} » sur Homesuite, pour partager le menu de la semaine et le contenu du congélateur."
+email.invitation.button: "Accepter l'invitation"
+email.invitation.expiry: "Ce lien est valable jusqu'au {date}."
+email.reset_password.subject: Votre nouveau mot de passe Homesuite
+email.reset_password.title: Nouveau mot de passe
+email.reset_password.body: "Bonjour {name}, voici le lien pour choisir un nouveau mot de passe."
+email.reset_password.button: Choisir un mot de passe
+email.reset_password.expiry: "Ce lien est valable 1 heure. Vous n'avez rien demandé ? Ignorez cet e-mail, rien ne change."
+email.email_change.subject: Confirmez votre nouvelle adresse Homesuite
+email.email_change.title: Confirmez votre adresse
+email.email_change.body: "Bonjour {name}, confirmez que {email} sera votre nouvelle adresse de connexion."
+email.email_change.button: Confirmer cette adresse
+email.email_change.expiry: Ce lien est valable 24 heures. Vous devrez être connecté pour le confirmer.
+
+members.new_house_title: Inviter quelqu'un sur Homesuite
+members.new_house_hint: "Pour une autre famille : la personne crée son compte, puis sa propre maison dont elle sera propriétaire."
+members.new_house_invite: Inviter à créer sa maison
+members.my_invitations: Mes invitations
+members.joined: Inscrit
+members.already_has_account: Cette personne a déjà un compte Homesuite.
+invitation.new_house_title: Bienvenue sur Homesuite
+invitation.new_house_intro: "{inviter} vous invite sur Homesuite. Choisissez votre prénom et un mot de passe, puis vous créerez votre maison."
+invitation.already_has_account: "Vous avez déjà un compte ({email}) : pas besoin d'invitation pour créer une maison."
+admin.invited_by: "invité par {inviter}"
+email.new_house.subject: "{inviter} vous invite sur Homesuite"
+email.new_house.title: Bienvenue sur Homesuite
+email.new_house.body: "{inviter} vous invite à utiliser Homesuite pour planifier les repas de la semaine et suivre le contenu de votre congélateur. Créez votre compte, puis votre maison."
+email.new_house.button: Créer mon compte

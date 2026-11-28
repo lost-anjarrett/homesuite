@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% set inviter = invitation.invitedBy ? invitation.invitedBy.displayName : 'Homesuite' %}
+
+{% block title %}
+    {%- if invitation.forNewHouse -%}
+        {{ 'invitation.new_house_title'|trans }}
+    {%- else -%}
+        {{ 'invitation.title'|trans({house: invitation.house.name}) }}
+    {%- endif -%}
+{% endblock %}
+
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {% if invitation.forNewHouse %}
+                <p>{{ 'invitation.new_house_intro'|trans({inviter: inviter}) }}</p>
+            {% else %}
+                <p>{{ 'invitation.register_intro'|trans({inviter: inviter, house: invitation.house.name}) }}</p>
+            {% endif %}
+            <div class="field">
+                <label for="invitation-email">{{ 'form.email'|trans }}</label>
+                <input type="email" id="invitation-email" value="{{ invitation.email }}" readonly>
+            </div>
+            {{ form_row(form.name) }}
+            {{ form_row(form.plainPassword.first) }}
+            {{ form_row(form.plainPassword.second) }}
+            {{ form_errors(form.plainPassword) }}
+            <button type="submit" class="btn btn--primary btn--block">{{ 'invitation.register'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

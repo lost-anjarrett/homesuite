@@ -1,45 +1,36 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Log in{% endblock %}
-{% block page_title %}Please sign in{% endblock %}
+{% block title %}{{ 'login.title'|trans }}{% endblock %}
 
-{% block page_content %}
+{% block header %}
+    <header class="page-head" style="flex-direction:column;align-items:flex-start;padding-top:24px">
+        <p style="font-size:15px;font-weight:600;color:var(--c-green)">Homesuite</p>
+        <h1>{{ 'login.title'|trans }}</h1>
+    </header>
+{% endblock %}
 
-    {% if app.user %}
-        <div class="col-12 text-center">
-            You are logged in as {{ app.user.username }}, <a href="{{ path('app_logout') }}">Logout</a>
+{% block body %}
+    <form method="post" action="{{ path('app_login') }}" class="card form">
+        {% if error %}
+            <p class="flash flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+        {% endif %}
+
+        <div class="field">
+            <label for="inputEmail">{{ 'login.email'|trans }}</label>
+            <input type="email" value="{{ last_username }}" name="email" id="inputEmail" autocomplete="email" required autofocus>
         </div>
-    {% else %}
-        <form method="post">
-            {% if error %}
-                <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-            {% endif %}
-            <div class="col-12 text-center">
-                <div class="col-8 offset-1 text-left">
-                    <label for="inputEmail" class="sr-only">Email</label>
-                </div>
-                <div class="col-10 offset-1 fill-in-width">
-                    <input type="email" value="{{ last_username }}" name="email"
-                           id="inputEmail" class="form-control" placeholder="Email"
-                           required autofocus
-                    >
-                </div>
-                <div class="col-8 offset-1 text-left">
-                    <label for="inputPassword" class="sr-only">Password</label>
-                </div>
-                <div class="col-10 offset-1 fill-in-width">
-                    <input type="password" name="password" id="inputPassword" class="form-control" placeholder="Password" required>
-                </div>
-            </div>
-            <div class="col-8 offset-2 text-left">
-                <label>
-                    <input type="checkbox" name="_remember_me"> Remember me
-                </label>
-            </div>
-            <div class="col-8 offset-2 text-right">
-                <button class="btn" type="submit">Sign in</button>
-            </div>
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        </form>
-    {% endif %}
+        <div class="field">
+            <label for="inputPassword">{{ 'login.password'|trans }}</label>
+            <input type="password" name="password" id="inputPassword" autocomplete="current-password" required>
+        </div>
+        <label class="checkbox">
+            <input type="checkbox" name="_remember_me"> {{ 'login.remember_me'|trans }}
+        </label>
+
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+        <button class="btn btn--primary btn--block" type="submit">{{ 'login.submit'|trans }}</button>
+    </form>
+    <p class="hint"><a href="{{ path('app_forgot_password_request') }}">{{ 'login.forgot'|trans }}</a></p>
+    <p class="hint">{{ 'login.invitation_only'|trans }}</p>
 {% endblock %}

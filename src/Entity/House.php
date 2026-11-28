@@ -2,166 +2,147 @@
 
 namespace App\Entity;
 
+use App\Repository\HouseRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\HouseRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class House
+#[ORM\Entity(repositoryClass: HouseRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class House implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=100)
-     * @Assert\NotBlank()
-     */
-    private $name;
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
+    private ?string $name = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\Menu", mappedBy="house", cascade={"persist", "remove"})
-     */
-    private $menu;
+    #[ORM\OneToOne(targetEntity: Menu::class, mappedBy: 'house', cascade: ['persist', 'remove'])]
+    private ?Menu $menu = null;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\Freezer", mappedBy="house")
-     */
-    private $freezers;
+    /** @var Collection<int, Freezer> */
+    #[ORM\OneToMany(targetEntity: Freezer::class, mappedBy: 'house')]
+    private Collection $freezers;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\User", mappedBy="house")
-     */
-    private $habitants;
+    /** @var Collection<int, User> */
+    #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'house')]
+    private Collection $habitants;
 
-    /**
-     * House constructor.
-     */
+    /** Manages the members: invites, removes, hands over ownership */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $owner = null;
+
     public function __construct()
     {
         $this->freezers = new ArrayCollection();
         $this->habitants = new ArrayCollection();
     }
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?User $owner): static
+    {
+        $this->owner = $owner;
+
+        return $this;
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owner !== null && $this->owner->getId() === $user->getId();
+    }
+
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return string|null
-     */
-    public function getName()
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return House
-     */
-    public function setName(string $name): self
+    public function setName(?string $name): static
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * @return Menu|null
-     */
-    public function getMenu()
+    public function getHouse(): ?House
+    {
+        return $this;
+    }
+
+    public function getMenu(): ?Menu
     {
         return $this->menu;
     }
 
-    /**
-     * @param Menu $menu
-     *
-     * @return House
-     */
-    public function setMenu(Menu $menu): self
+    public function setMenu(Menu $menu): static
     {
         $this->menu = $menu;
-
-        // set the owning side of the relation if necessary
-        if ($this !== $menu->getHouse()) {
+        if ($menu->getHouse() !== $this) {
             $menu->setHouse($this);
         }
 
         return $this;
     }
 
-    /**
-     * @return Collection|Freezer[]
-     */
+    /** @return Collection<int, Freezer> */
     public function getFreezers(): Collection
     {
         return $this->freezers;
     }
 
-    public function addFreezer(Freezer $freezer): self
+    public function addFreezer(Freezer $freezer): static
     {
         if (!$this->freezers->contains($freezer)) {
-            $this->freezers[] = $freezer;
+            $this->freezers->add($freezer);
             $freezer->setHouse($this);
         }
 
         return $this;
     }
 
-    public function removeFreezer(Freezer $freezer): self
+    public function removeFreezer(Freezer $freezer): static
     {
-        if ($this->freezers->contains($freezer)) {
-            $this->freezers->removeElement($freezer);
-            // set the owning side to null (unless already changed)
-            if ($freezer->getHouse() === $this) {
-                $freezer->setHouse(null);
-            }
-        }
+        $this->freezers->removeElement($freezer);
 
         return $this;
     }
 
-    /**
-     * @return Collection|User[]
-     */
+    /** @return Collection<int, User> */
     public function getHabitants(): Collection
     {
         return $this->habitants;
     }
 
-    public function addHabitant(User $habitant): self
+    public function addHabitant(User $habitant): static
     {
         if (!$this->habitants->contains($habitant)) {
-            $this->habitants[] = $habitant;
+            $this->habitants->add($habitant);
             $habitant->setHouse($this);
         }
 
         return $this;
     }
 
-    public function removeHabitant(User $habitant): self
+    public function removeHabitant(User $habitant): static
     {
-        if ($this->habitants->contains($habitant)) {
-            $this->habitants->removeElement($habitant);
-            // set the owning side to null (unless already changed)
-            if ($habitant->getHouse() === $this) {
-                $habitant->setHouse(null);
-            }
+        if ($this->habitants->removeElement($habitant) && $habitant->getHouse() === $this) {
+            $habitant->setHouse(null);
         }
 
         return $this;

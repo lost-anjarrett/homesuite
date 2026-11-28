@@ -1,11 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New freezer{% endblock %}
+{% block title %}{{ 'freezer.new'|trans }}{% endblock %}
 
-{% block page_title %}New freezer{% endblock %}
-{% block page_content %}
-    {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <input type="submit" value="GO!">
-    {{ form_end(form) }}
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            {{ form_row(form.name, {label: 'freezer.name', attr: {placeholder: 'freezer.name_placeholder'|trans, autofocus: true}}) }}
+            <p class="hint">{{ 'freezer.new_hint'|trans }}</p>
+            <button type="submit" class="btn btn--primary btn--block">{{ 'action.create'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
 {% endblock %}

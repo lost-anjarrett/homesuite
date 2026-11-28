@@ -3,14 +3,12 @@
 namespace App\Repository;
 
 use App\Entity\FreezerItem;
+use App\Entity\House;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\Common\Persistence\ManagerRegistry;
+use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * @method FreezerItem|null find($id, $lockMode = null, $lockVersion = null)
- * @method FreezerItem|null findOneBy(array $criteria, array $orderBy = null)
- * @method FreezerItem[]    findAll()
- * @method FreezerItem[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
+ * @extends ServiceEntityRepository<FreezerItem>
  */
 class FreezerItemRepository extends ServiceEntityRepository
 {
@@ -19,32 +17,25 @@ class FreezerItemRepository extends ServiceEntityRepository
         parent::__construct($registry, FreezerItem::class);
     }
 
-    // /**
-    //  * @return FreezerItem[] Returns an array of FreezerItem objects
-    //  */
-    /*
-    public function findByExampleField($value)
+    /**
+     * Descriptions the house already froze, most recent first: suggestions for a new item.
+     *
+     * @return list<string>
+     */
+    public function findPastDescriptions(House $house, int $limit = 30): array
     {
-        return $this->createQueryBuilder('f')
-            ->andWhere('f.exampleField = :val')
-            ->setParameter('val', $value)
-            ->orderBy('f.id', 'ASC')
-            ->setMaxResults(10)
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.description, MAX(i.dateCreation) AS HIDDEN lastUse')
+            ->join('i.rack', 'r')
+            ->join('r.freezer', 'f')
+            ->where('f.house = :house')
+            ->setParameter('house', $house)
+            ->groupBy('i.description')
+            ->orderBy('lastUse', 'DESC')
+            ->setMaxResults($limit)
             ->getQuery()
-            ->getResult()
-        ;
-    }
-    */
+            ->getSingleColumnResult();
 
-    /*
-    public function findOneBySomeField($value): ?FreezerItem
-    {
-        return $this->createQueryBuilder('f')
-            ->andWhere('f.exampleField = :val')
-            ->setParameter('val', $value)
-            ->getQuery()
-            ->getOneOrNullResult()
-        ;
+        return array_values($rows);
     }
-    */
 }

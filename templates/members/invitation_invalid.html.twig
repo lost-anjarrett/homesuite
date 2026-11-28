@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'invitation.invalid_title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="card form">
+        <p>{{ 'invitation.invalid_body'|trans }}</p>
+        <a href="{{ path('app_login') }}" class="btn btn--block">{{ 'login.submit'|trans }}</a>
+    </div>
+{% endblock %}

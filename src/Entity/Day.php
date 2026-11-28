@@ -2,118 +2,112 @@
 
 namespace App\Entity;
 
+use App\Repository\DayRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\DayRepository")
- * @ORM\HasLifecycleCallbacks()
- *
- * @UniqueEntity(
- *     fields={"date", "menu"},
- *     errorPath="date",
- *     message="Cannot plan same day multiple times"
- * )
- */
-class Day
+#[ORM\Entity(repositoryClass: DayRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[UniqueEntity(fields: ['date', 'menu'], message: 'Cannot plan same day multiple times', errorPath: 'date')]
+class Day implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="datetime")
-     */
-    private $date;
+    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
+    private ?\DateTime $date = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="App\Entity\Menu")
-     */
-    private $menu;
+    #[ORM\ManyToOne(targetEntity: Menu::class, inversedBy: 'days')]
+    private ?Menu $menu = null;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\Meal", mappedBy="day", cascade={"persist", "remove"})
-     */
-    private $meals;
+    /** @var Collection<int, Meal> */
+    #[ORM\OneToMany(targetEntity: Meal::class, mappedBy: 'day', cascade: ['persist', 'remove'])]
+    #[Assert\Valid]
+    private Collection $meals;
 
     public function __construct()
     {
         $this->meals = new ArrayCollection();
     }
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return \DateTimeInterface|null
-     */
-    public function getDate()
+    public function getDate(): ?\DateTime
     {
         return $this->date;
     }
 
-    public function setDate(\DateTimeInterface $date): self
+    public function setDate(\DateTimeInterface $date): static
     {
-        $this->date = $date;
+        $this->date = \DateTime::createFromInterface($date);
 
         return $this;
     }
 
-    /**
-     * @return Menu|null
-     */
-    public function getMenu()
+    public function getMenu(): ?Menu
     {
         return $this->menu;
     }
 
-    public function setMenu(Menu $menu = null): self
+    public function setMenu(?Menu $menu): static
     {
         $this->menu = $menu;
 
         return $this;
     }
 
-    /**
-     * @return Collection|Meal[]
-     */
+    public function getHouse(): ?House
+    {
+        return $this->menu?->getHouse();
+    }
+
+    /** @return Collection<int, Meal> */
     public function getMeals(): Collection
     {
         return $this->meals;
     }
 
-    public function addMeal(Meal $meal): self
+    public function addMeal(Meal $meal): static
     {
         if (!$this->meals->contains($meal)) {
-            $this->meals[] = $meal;
+            $this->meals->add($meal);
             $meal->setDay($this);
         }
 
         return $this;
     }
 
-    public function removeMeal(Meal $meal): self
+    public function removeMeal(Meal $meal): static
     {
-        if ($this->meals->contains($meal)) {
-            $this->meals->removeElement($meal);
-            // set the owning side to null (unless already changed)
-            if ($meal->getDay() === $this) {
-                $meal->setDay(null);
-            }
+        if ($this->meals->removeElement($meal) && $meal->getDay() === $this) {
+            $meal->setDay(null);
         }
 
         return $this;
+    }
+
+    /**
+     * A day is empty when none of its meals carries any information.
+     */
+    public function isEmpty(): bool
+    {
+        foreach ($this->meals as $meal) {
+            if (!$meal->isEmpty()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

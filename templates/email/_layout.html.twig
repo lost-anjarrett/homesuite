@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="{{ app.locale }}">
+<body style="margin:0;padding:24px 12px;background:#FAF7F0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1E1C19">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#FFFFFF;border-radius:18px">
+        <tr><td style="padding:28px 28px 8px;font-size:15px;font-weight:600;color:#2F7D4F">Homesuite</td></tr>
+        <tr><td style="padding:0 28px 28px;font-size:16px;line-height:1.5">
+            {% block content %}{% endblock %}
+        </td></tr>
+    </table>
+    <p style="max-width:520px;margin:16px auto 0;font-size:13px;color:#645F57;text-align:center">{% block footer %}{{ 'email.footer'|trans }}{% endblock %}</p>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Tests never send real emails (the container's MAILER_DSN points at Mailpit)
+when@test:
+    framework:
+        mailer:
+            dsn: 'null://null'

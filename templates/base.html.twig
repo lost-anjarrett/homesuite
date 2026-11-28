@@ -1,61 +1,53 @@
+{% from '_icons.html.twig' import icon %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request.locale }}">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-        <title>Casa-de-Popol - {% block title %}Welcome{% endblock %}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#FAF7F0">
+        <title>{% block title %}{% endblock %} - Homesuite</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%232F7D4F%22/><path d=%22M10 23v-8l6-5 6 5v8h-4v-5h-4v5z%22 fill=%22%23FFFFFF%22/></svg>">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css?family=Quicksand:wght@300;400;500&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css?family=Nanum+Gothic:wght@800;400;700&display=swap" rel="stylesheet">
-        {% block stylesheets %}
-            {{ encore_entry_link_tags('app') }}
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
         {% endblock %}
-        <!-- icons are from https://github.com/danklammer/bytesize-icons -->
     </head>
     <body>
-        {% block body %}
-            <div class="container-raw">
-                <header class="row no-gutters">
-                    <div class="row col-xl-4 col-md-10 col-sm-12 text-center pipe build-a-wall bg-secondary no-gutters align-items-center">
-                        <div class="col">
-                            {% if app.user %}
-                                <a href="{{ path('home') }}">
-                                    <svg id="i-home" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-                                        <path d="M12 20 L12 30 4 30 4 12 16 2 28 12 28 30 20 30 20 20 Z" />
-                                    </svg>
-                                </a>
-                            {% endif %}
-                        </div>
-                        <div class="col-6">
-                            <h1>{% block page_title %}{% endblock %}</h1>
-                        </div>
-                        <div class="col">
-                            {% if app.user %}
-                                <a href="{{ path('app_logout') }}">
-                                    <svg id="i-signout" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentcolor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-                                        <path d="M28 16 L8 16 M20 8 L28 16 20 24 M11 28 L3 28 3 4 11 4" />
-                                    </svg>
-                                </a>
-                            {% endif %}
-                        </div>
-                    </div>
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                </header>
-                <main class="row no-gutters">
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                    <div class="col-xl-4 col-md-10 col-sm-12 pipe">
-                        {% block page_content %}{% endblock %}
-                    </div>
-                    <div class="col-xl-4 col-md-1 col-sm-12 display-at-sm"></div>
-                </main>
-                <footer class="row">
-                    {% block page_footer%}{% endblock %}
-                </footer>
-            </div>
-        {% endblock %}
-        {% block javascripts %}
-            {{ encore_entry_script_tags('app') }}
-        {% endblock %}
+        <main class="page">
+            {% block header %}
+                <header class="page-head"><h1>{{ block('title') }}</h1></header>
+            {% endblock %}
+
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="flash flash--{{ type }}" role="status">{{ message|trans }}</p>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+
+        {% if app.user and app.user.house %}
+            {% set route = app.request.attributes.get('_route', '') %}
+            <nav class="tabbar" aria-label="{{ 'nav.main'|trans }}">
+                <div class="tabbar__inner">
+                    <a href="{{ path('menu_home') }}" class="tabbar__link {{ route starts with 'menu_' ? 'is-active' }}" {{ route starts with 'menu_' ? 'aria-current="page"' }}>
+                        <span class="tabbar__icon">{{ icon('calendar', 22) }}</span>{{ 'nav.menu'|trans }}
+                    </a>
+                    <a href="{{ path('freezer_home') }}" class="tabbar__link {{ route starts with 'freezer_' ? 'is-active' }}" {{ route starts with 'freezer_' ? 'aria-current="page"' }}>
+                        <span class="tabbar__icon">{{ icon('freezer', 22) }}</span>{{ 'nav.freezer'|trans }}
+                    </a>
+                    <a href="{{ path('recipe_home') }}" class="tabbar__link {{ route starts with 'recipe_' ? 'is-active' }}" {{ route starts with 'recipe_' ? 'aria-current="page"' }}>
+                        <span class="tabbar__icon">{{ icon('book', 22) }}</span>{{ 'nav.recipes'|trans }}
+                    </a>
+                    <a href="{{ path('home') }}" class="tabbar__link {{ route in ['home', 'new_house', 'profile', 'house_members'] or route starts with 'admin_' ? 'is-active' }}" {{ route == 'home' ? 'aria-current="page"' }}>
+                        <span class="tabbar__icon">{{ icon('home', 22) }}</span>{{ 'nav.house'|trans }}
+                    </a>
+                </div>
+            </nav>
+        {% endif %}
     </body>
 </html>

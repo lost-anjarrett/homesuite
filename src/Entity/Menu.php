@@ -2,67 +2,48 @@
 
 namespace App\Entity;
 
+use App\Repository\MenuRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\MenuRepository")
- * @ORM\HasLifecycleCallbacks()
- */
-class Menu
+#[ORM\Entity(repositoryClass: MenuRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Menu implements HouseOwnedInterface
 {
     use DefaultDatetimeTrait;
 
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
 
-    /**
-     * @ORM\OneToOne(targetEntity="App\Entity\House", inversedBy="menu", cascade={"persist", "remove"})
-     * @ORM\JoinColumn(nullable=false)
-     */
-    private $house;
+    // No cascade here: deleting a menu must never delete its house.
+    #[ORM\OneToOne(targetEntity: House::class, inversedBy: 'menu')]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?House $house = null;
 
-    /**
-     * @ORM\OneToMany(targetEntity="App\Entity\Day", mappedBy="menu")
-     */
-    private $days;
+    /** @var Collection<int, Day> */
+    #[ORM\OneToMany(targetEntity: Day::class, mappedBy: 'menu')]
+    private Collection $days;
 
-    /**
-     * Menu constructor.
-     */
     public function __construct()
     {
         $this->days = new ArrayCollection();
     }
 
-    /**
-     * @return int|null
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * @return House|null
-     */
-    public function getHouse()
+    public function getHouse(): ?House
     {
         return $this->house;
     }
 
-    /**
-     * @param House $house
-     *
-     * @return Menu
-     */
-    public function setHouse(House $house): self
+    public function setHouse(House $house): static
     {
         $this->house = $house;
 
@@ -70,24 +51,27 @@ class Menu
     }
 
     /**
-     * @return Collection|Day[]
-     * @throws \Exception
+     * Days planned between $startFrom and $startFrom + 7 days (inclusive).
+     *
+     * @return Collection<int, Day>
      */
-    public function getPlannedDays(\DateTime $startFrom): Collection
+    public function getPlannedDays(\DateTimeInterface $startFrom): Collection
     {
-        $criteria = Criteria::create();
-        $criteria
-            ->where(Criteria::expr()->gte('date', $startFrom))
-            ->andWhere(Criteria::expr()->lte('date', (clone $startFrom)->add(new \DateInterval('P7D'))));
+        $start = \DateTime::createFromInterface($startFrom);
+        $criteria = Criteria::create()
+            ->where(Criteria::expr()->gte('date', $start))
+            ->andWhere(Criteria::expr()->lte('date', (clone $start)->modify('+7 days')));
 
         return $this->days->matching($criteria);
     }
 
-    /**
-     * @param Day $day
-     */
-    public function addDay(Day $day)
+    public function addDay(Day $day): static
     {
-        $this->days->add($day);
+        if (!$this->days->contains($day)) {
+            $this->days->add($day);
+            $day->setMenu($this);
+        }
+
+        return $this;
     }
 }

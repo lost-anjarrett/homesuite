@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}
+    {%- if invitation.forNewHouse -%}
+        {{ 'invitation.new_house_title'|trans }}
+    {%- else -%}
+        {{ 'invitation.title'|trans({house: invitation.house.name}) }}
+    {%- endif -%}
+{% endblock %}
+
+{% block body %}
+    <div class="card form">
+        <p>{{ message }}</p>
+        <a href="{{ link }}" class="btn btn--primary btn--block">{{ link_label|trans }}</a>
+    </div>
+{% endblock %}
