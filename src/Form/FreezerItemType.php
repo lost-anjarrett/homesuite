@@ -35,6 +35,8 @@ class FreezerItemType extends AbstractType
                 'placeholder' => 'item.category_placeholder',
                 // category names are translation keys (see translations/messages+intl-icu.*.yaml)
                 'choice_label' => static fn (FreezerItemCategory $category): string => 'category.'.$category->getName(),
+                // EntityType does not translate its labels unless told to
+                'choice_translation_domain' => 'messages',
                 'choice_attr' => static fn (FreezerItemCategory $category): array => [
                     'data-default-validity' => $category->getDefaultValidity(),
                 ],

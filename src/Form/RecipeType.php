@@ -26,6 +26,8 @@ class RecipeType extends AbstractType
                 'placeholder' => 'recipe.type_placeholder',
                 // type names are translation keys (recipe_type.*)
                 'choice_label' => static fn (RecipeTypeEntity $type): string => 'recipe_type.'.$type->getName(),
+                // EntityType does not translate its labels unless told to
+                'choice_translation_domain' => 'messages',
                 'label' => 'recipe.type',
             ])
             ->add('details', TextareaType::class, [
