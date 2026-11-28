@@ -115,12 +115,6 @@ meal.breakfast: Morning
 meal.lunch: Noon
 meal.dinner: Evening
 
-menu.change_week: Change week
-menu.previous_week: Previous week
-menu.next_week: Next week
-menu.week_of: "Week of {date}"
-menu.week_range: "{start} to {end}"
-menu.back_to_this_week: Back to this week
 menu.today: Today
 menu.add: + Add
 menu.notes_and_recipe: Notes and recipe
@@ -286,3 +280,10 @@ email.new_house.subject: "{inviter} invites you to Homesuite"
 email.new_house.title: Welcome to Homesuite
 email.new_house.body: "{inviter} invites you to use Homesuite to plan the week's meals and keep track of what is in your freezer. Create your account, then your house."
 email.new_house.button: Create my account
+
+menu.change_days: Change days
+menu.previous_days: 7 days earlier
+menu.next_days: 7 days later
+menu.range: "{start} to {end}"
+menu.from_today: Today and the next 7 days
+menu.back_to_today: Back to today

@@ -11,7 +11,11 @@ use App\Entity\Menu;
 
 class MenuService
 {
-    public const DAYS_SHOWN = 7;
+    /** The day shown first and the 7 next ones (Menu::getPlannedDays() loads exactly these 8 days) */
+    public const DAYS_SHOWN = 8;
+
+    /** Navigation moves by this many days */
+    public const STEP = 7;
 
     /** Meal types in display order, with their class */
     public const MEAL_TYPES = [
@@ -20,21 +24,15 @@ class MenuService
         'dinner' => Dinner::class,
     ];
 
-    /** Monday of the week holding $date */
-    public static function weekStart(\DateTimeInterface $date): \DateTime
-    {
-        return \DateTime::createFromInterface($date)->setTime(0, 0)->modify('monday this week');
-    }
-
     /**
-     * The 7 days from $monday: planned days from the database, completed with unsaved empty ones.
+     * DAYS_SHOWN days from $first: planned days from the database, completed with unsaved empty ones.
      * Every day has its three meals, in MEAL_TYPES order.
      *
      * @return list<Day>
      */
-    public function getWeek(Menu $menu, \DateTimeInterface $monday): array
+    public function getDays(Menu $menu, \DateTimeInterface $first): array
     {
-        $start = \DateTime::createFromInterface($monday)->setTime(0, 0);
+        $start = \DateTime::createFromInterface($first)->setTime(0, 0);
         $end = (clone $start)->modify('+'.self::DAYS_SHOWN.' days');
 
         $planned = [];

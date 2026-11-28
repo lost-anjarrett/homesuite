@@ -9,33 +9,45 @@ use Symfony\Component\DomCrawler\Crawler;
 
 final class MenuTest extends AppWebTestCase
 {
-    public function testWeekRunsFromMondayToSunday(): void
+    public function testStartsTodayAndShowsTheNextSevenDays(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
 
         $crawler = $this->client->request('GET', '/menu/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorCount(7, 'section.day');
-        self::assertSelectorExists('.day--today');
-        $monday = new \DateTime('monday this week');
-        self::assertSame('day-'.$monday->format('Y-m-d'), $crawler->filter('section.day h2')->first()->attr('id'));
-        self::assertSelectorTextContains('.week-pager', 'Semaine du');
-        self::assertSelectorTextContains('.day', 'Lundi');
+        $ids = $crawler->filter('section.day h2')->each(static fn ($h) => $h->attr('id'));
+        self::assertCount(8, $ids);
+        self::assertSame('day-'.(new \DateTime('today'))->format('Y-m-d'), $ids[0]);
+        self::assertSame('day-'.(new \DateTime('today +7 days'))->format('Y-m-d'), $ids[7]);
+                self::assertSelectorExists('section.day.day--today');
+        self::assertSelectorTextContains('.week-pager', 'Du ');
+        self::assertSelectorTextContains('.week-pager', "Aujourd'hui et les 7 jours suivants");
         self::assertSelectorTextContains('.meal', 'Matin');
     }
 
-    public function testAnyDateShowsItsWeek(): void
+    public function testNavigationMovesBySevenDays(): void
+    {
+        $this->client->loginUser($this->createUser('me@example.com'));
+
+        $crawler = $this->client->request('GET', '/menu/');
+        $next = $crawler->filter('.week-pager a.week-pager__btn')->last()->attr('href');
+        $previous = $crawler->filter('.week-pager a.week-pager__btn')->first()->attr('href');
+
+        self::assertSame('/menu/?from='.(new \DateTime('today +7 days'))->format('Y-m-d'), $next);
+        self::assertSame('/menu/?from='.(new \DateTime('today -7 days'))->format('Y-m-d'), $previous);
+    }
+
+    public function testGivenDateIsTheFirstDay(): void
     {
         $this->client->loginUser($this->createUser('me@example.com'));
         $wednesday = new \DateTime('wednesday next week');
 
         $crawler = $this->client->request('GET', '/menu/?from='.$wednesday->format('Y-m-d'));
 
-        $monday = (clone $wednesday)->modify('monday this week');
-        self::assertSame('day-'.$monday->format('Y-m-d'), $crawler->filter('section.day h2')->first()->attr('id'));
-        self::assertSelectorNotExists('.day--today');
-        self::assertSelectorTextContains('main', 'Revenir à cette semaine');
+        self::assertSame('day-'.$wednesday->format('Y-m-d'), $crawler->filter('section.day h2')->first()->attr('id'));
+        self::assertSelectorCount(8, 'section.day');
+        self::assertSelectorTextContains('.week-pager', "Revenir à aujourd'hui");
     }
 
     public function testInvalidDateFallsBackToThisWeek(): void
@@ -53,7 +65,7 @@ final class MenuTest extends AppWebTestCase
         $me = $this->createUser('me@example.com');
         $this->client->loginUser($me);
         $token = $this->token();
-        $tuesday = (new \DateTime('monday this week'))->modify('+1 day')->format('Y-m-d');
+        $tuesday = (new \DateTime('tomorrow'))->format('Y-m-d'); // always on the default page
 
         $this->save($token, $tuesday, 'lunch', 'description', '  Pasta  ');
 
@@ -172,8 +184,8 @@ final class MenuTest extends AppWebTestCase
 
         $this->client->request('GET', '/menu/');
 
-        self::assertSelectorTextContains('.week-pager', 'Week of');
-        self::assertSelectorTextContains('.day', 'Monday');
+        self::assertSelectorTextContains('.week-pager', 'Today and the next 7 days');
+        self::assertSelectorTextContains('.day--today .badge', 'Today');
         self::assertSelectorTextContains('.meal', 'Morning');
     }
 

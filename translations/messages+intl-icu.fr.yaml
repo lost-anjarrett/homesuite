@@ -115,12 +115,6 @@ meal.breakfast: Matin
 meal.lunch: Midi
 meal.dinner: Soir
 
-menu.change_week: Changer de semaine
-menu.previous_week: Semaine précédente
-menu.next_week: Semaine suivante
-menu.week_of: "Semaine du {date}"
-menu.week_range: "{start} au {end}"
-menu.back_to_this_week: Revenir à cette semaine
 menu.today: "Aujourd'hui"
 menu.add: + Ajouter
 menu.notes_and_recipe: Notes et recette
@@ -286,3 +280,10 @@ email.new_house.subject: "{inviter} vous invite sur Homesuite"
 email.new_house.title: Bienvenue sur Homesuite
 email.new_house.body: "{inviter} vous invite à utiliser Homesuite pour planifier les repas de la semaine et suivre le contenu de votre congélateur. Créez votre compte, puis votre maison."
 email.new_house.button: Créer mon compte
+
+menu.change_days: Changer de jours
+menu.previous_days: 7 jours plus tôt
+menu.next_days: 7 jours plus tard
+menu.range: "Du {start} au {end}"
+menu.from_today: "Aujourd'hui et les 7 jours suivants"
+menu.back_to_today: "Revenir à aujourd'hui"

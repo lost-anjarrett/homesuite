@@ -8,17 +8,19 @@
         <h1>{{ 'nav.menu'|trans }}</h1>
     </header>
 
-    <nav class="week-pager" aria-label="{{ 'menu.change_week'|trans }}">
-        <a href="{{ path('menu_home', {from: monday|date_modify('-7 days')|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.previous_week'|trans }}">{{ icon('chevron-left', 18) }}</a>
+    {% set from_today = first|date('Y-m-d') == today|date('Y-m-d') %}
+    <nav class="week-pager" aria-label="{{ 'menu.change_days'|trans }}">
+        <a href="{{ path('menu_home', {from: previous|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.previous_days'|trans }}">{{ icon('chevron-left', 18) }}</a>
         <div class="week-pager__label">
-            <strong>{{ 'menu.week_of'|trans({date: monday|format_date(pattern: 'd MMM')}) }}</strong>
-            <span>{{ 'menu.week_range'|trans({start: monday|format_date(pattern: 'd MMM'), end: sunday|format_date(pattern: 'd MMM')}) }}</span>
+            <strong>{{ 'menu.range'|trans({start: first|format_date(pattern: 'EEE d MMM'), end: last|format_date(pattern: 'EEE d MMM')}) }}</strong>
+            {% if from_today %}
+                <span>{{ 'menu.from_today'|trans }}</span>
+            {% else %}
+                <a href="{{ path('menu_home') }}">{{ 'menu.back_to_today'|trans }}</a>
+            {% endif %}
         </div>
-        <a href="{{ path('menu_home', {from: monday|date_modify('+7 days')|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.next_week'|trans }}">{{ icon('chevron-right', 18) }}</a>
+        <a href="{{ path('menu_home', {from: next|date('Y-m-d')}) }}" class="week-pager__btn" aria-label="{{ 'menu.next_days'|trans }}">{{ icon('chevron-right', 18) }}</a>
     </nav>
-    {% if monday != this_week %}
-        <p class="hint" style="text-align:center"><a href="{{ path('menu_home') }}">{{ 'menu.back_to_this_week'|trans }}</a></p>
-    {% endif %}
 {% endblock %}
 
 {% block body %}

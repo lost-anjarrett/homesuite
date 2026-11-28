@@ -28,12 +28,13 @@ class MenuController extends AbstractController
     {
         $menu = $this->menuOf($user, $manager);
 
-        // The page is tied to an absolute week, never to "today": a tab left open for days
-        // must keep saving onto the days it displays.
-        $monday = MenuService::weekStart($this->date((string) $request->query->get('from', '')) ?? new \DateTime('today'));
+        // Today first by default. The page is tied to an absolute date, never to "today": a tab left open
+        // for days must keep saving onto the days it displays (each field carries its own date).
+        $today = new \DateTime('today');
+        $first = $this->date((string) $request->query->get('from', '')) ?? clone $today;
 
         $days = [];
-        foreach ($menuService->getWeek($menu, $monday) as $day) {
+        foreach ($menuService->getDays($menu, $first) as $day) {
             $meals = [];
             foreach (array_keys(MenuService::MEAL_TYPES) as $type) {
                 $meals[$type] = $menuService->mealOf($day, $type);
@@ -43,10 +44,11 @@ class MenuController extends AbstractController
 
         return $this->render('menu/index.html.twig', [
             'days' => $days,
-            'monday' => $monday,
-            'sunday' => (clone $monday)->modify('+6 days'),
-            'today' => new \DateTime('today'),
-            'this_week' => MenuService::weekStart(new \DateTime('today')),
+            'first' => $first,
+            'last' => (clone $first)->modify('+'.(MenuService::DAYS_SHOWN - 1).' days'),
+            'previous' => (clone $first)->modify('-'.MenuService::STEP.' days'),
+            'next' => (clone $first)->modify('+'.MenuService::STEP.' days'),
+            'today' => $today,
         ]);
     }
 
