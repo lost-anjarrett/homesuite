@@ -31,4 +31,6 @@
 
         <button class="btn btn--primary btn--block" type="submit">{{ 'login.submit'|trans }}</button>
     </form>
+    <p class="hint"><a href="{{ path('app_forgot_password_request') }}">{{ 'login.forgot'|trans }}</a></p>
+    <p class="hint">{{ 'login.invitation_only'|trans }}</p>
 {% endblock %}

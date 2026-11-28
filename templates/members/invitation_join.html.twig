@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'invitation.title'|trans({house: invitation.house.name}) }}{% endblock %}
+
+{% block body %}
+    <div class="card form">
+        <p>{{ 'invitation.join_intro'|trans({house: invitation.house.name, email: app.user.email}) }}</p>
+        <form method="post" action="{{ path('invitation_accept', {token: token}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('join-' ~ invitation.id) }}">
+            <button type="submit" class="btn btn--primary btn--block">{{ 'invitation.join'|trans({house: invitation.house.name}) }}</button>
+        </form>
+    </div>
+{% endblock %}

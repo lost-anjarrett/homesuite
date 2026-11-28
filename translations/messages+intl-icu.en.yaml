@@ -157,3 +157,132 @@ recipe_type.dessert: Dessert
 recipe_type.salad: Salad
 recipe_type.appetizers: Appetizers
 recipe_type.soup: Soup
+
+form.email: Email
+login.forgot: Forgot your password?
+login.invitation_only: No account? Ask someone in your house for an invitation.
+
+reset.title: Forgot your password
+reset.intro: "Enter your email: you will receive a link to choose a new password."
+reset.send: Send the link
+reset.back_to_login: Back to sign in
+reset.check_title: Check your email
+reset.check_body: If an account exists for this address, an email was just sent with a link valid for 1 hour.
+reset.check_hint: Nothing received? Check your spam folder, or try again in 15 minutes.
+reset.new_title: New password
+reset.save: Save the password
+reset.invalid_link: This link is no longer valid. Ask for a new one.
+reset.done: Password changed. You can sign in.
+
+password.title: Password
+password.change: Change password
+password.current: Current password
+password.new: New password
+password.repeat: Confirm password
+password.rules: "At least {min} characters."
+
+members.title: House members
+members.you: you
+members.owner: Owner
+members.manage: Manage
+members.make_owner: Make owner
+members.owner_confirm: "{name} will become the owner of the house and manage its members. Continue?"
+members.remove: Remove from the house
+members.remove_confirm: "Remove {name} from the house? Their account is kept."
+members.invite_title: Invite someone
+members.email_placeholder: name@example.com
+members.invite_hint: The person gets a link, valid for 7 days, to create an account and join the house.
+members.invite: Send the invitation
+members.pending: Pending invitations
+members.expires: "Valid until {date}"
+members.cancel_invitation: Cancel
+members.only_owner: "Only the owner ({owner}) can invite or remove members."
+members.leave: Leave the house
+members.leave_confirm: "Leave \"{house}\"? You will lose access to its menu and freezer."
+members.owner_leave_hint: To leave the house, make someone else the owner first.
+members.already_member: This person is already in the house.
+
+invitation.title: "Join \"{house}\""
+invitation.register_intro: "{inviter} invites you to the house \"{house}\". Choose your first name and a password."
+invitation.register: Create my account
+invitation.join_intro: "You are signed in as {email}. Join the house \"{house}\" with this account?"
+invitation.join: "Join \"{house}\""
+invitation.login_first: "An account already exists for {email}. Sign in, then open the invitation link again."
+invitation.already_in_house: "You are already in \"{current}\". Leave it from the members page to join \"{house}\"."
+invitation.invalid_title: Invitation expired
+invitation.invalid_body: "This invitation link is no longer valid: it expired, was already used or was cancelled. Ask for a new invitation."
+
+profile.title: My profile
+profile.me: Me
+profile.name: First name
+profile.language: Language
+profile.email: Email address
+profile.change_email: Change address
+profile.new_email: New address
+profile.change_email_hint: A confirmation link is sent to the new address. The current one stays active until then.
+profile.send_confirmation: Send the confirmation
+profile.email_taken: This address is already used.
+
+admin.title: Administration
+admin.houses: "{count, plural, one {1 house} other {# houses}}"
+admin.house_summary: "{members, plural, one {1 member} other {# members}} · owner: {owner}"
+admin.users: "{count, plural, one {1 account} other {# accounts}}"
+admin.no_house: No house
+admin.admin: Admin
+admin.inactive: deactivated
+admin.deactivate: Deactivate the account
+admin.activate: Reactivate the account
+admin.make_admin: Grant admin role
+admin.remove_admin: Remove admin role
+admin.create_hint: "Create an account without invitation: bin/console app:user:create email"
+admin.not_yourself: Not possible on your own account.
+admin.activated: Account reactivated.
+admin.deactivated: Account deactivated.
+admin.roles_changed: Roles changed.
+
+flash.invitation_sent: "Invitation sent to {email}."
+flash.invitation_cancelled: Invitation cancelled.
+flash.member_removed: Member removed from the house.
+flash.owner_changed: New owner appointed.
+flash.owner_cannot_leave: Make someone else the owner first.
+flash.house_left: You left the house.
+flash.house_joined: Welcome to the house!
+flash.welcome: Account created, welcome!
+flash.profile_saved: Profile saved.
+flash.password_changed: Password changed.
+flash.email_change_sent: "Confirmation link sent to {email}."
+flash.email_link_invalid: This confirmation link is no longer valid.
+flash.email_changed: Email address changed.
+
+email.footer: Homesuite, the house menu and freezer.
+email.link_fallback: "Button not working? Copy this link into your browser:"
+email.invitation.subject: "Invitation to join \"{house}\" on Homesuite"
+email.invitation.title: "Join \"{house}\""
+email.invitation.body: "{inviter} invites you to join the house \"{house}\" on Homesuite, to share the week's menu and what is in the freezer."
+email.invitation.button: Accept the invitation
+email.invitation.expiry: "This link is valid until {date}."
+email.reset_password.subject: Your new Homesuite password
+email.reset_password.title: New password
+email.reset_password.body: "Hello {name}, here is the link to choose a new password."
+email.reset_password.button: Choose a password
+email.reset_password.expiry: This link is valid for 1 hour. You did not ask for it? Ignore this email, nothing changes.
+email.email_change.subject: Confirm your new Homesuite address
+email.email_change.title: Confirm your address
+email.email_change.body: "Hello {name}, confirm that {email} will be your new sign-in address."
+email.email_change.button: Confirm this address
+email.email_change.expiry: This link is valid for 24 hours. You will need to be signed in to confirm it.
+
+members.new_house_title: Invite someone to Homesuite
+members.new_house_hint: "For another family: the person creates an account, then their own house, which they will own."
+members.new_house_invite: Invite to create their house
+members.my_invitations: My invitations
+members.joined: Joined
+members.already_has_account: This person already has a Homesuite account.
+invitation.new_house_title: Welcome to Homesuite
+invitation.new_house_intro: "{inviter} invites you to Homesuite. Choose your first name and a password, then you will create your house."
+invitation.already_has_account: "You already have an account ({email}): no invitation is needed to create a house."
+admin.invited_by: "invited by {inviter}"
+email.new_house.subject: "{inviter} invites you to Homesuite"
+email.new_house.title: Welcome to Homesuite
+email.new_house.body: "{inviter} invites you to use Homesuite to plan the week's meals and keep track of what is in your freezer. Create your account, then your house."
+email.new_house.button: Create my account

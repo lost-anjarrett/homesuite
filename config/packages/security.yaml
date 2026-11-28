@@ -19,6 +19,10 @@ security:
             lazy: true
             provider: app_user_provider
             user_checker: App\Security\UserChecker
+            # 5 failed attempts per minute for one email + IP (and 25 per IP)
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -35,8 +39,14 @@ security:
                 path: /
 
     # Note: Only the *first* matching rule is applied
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_USER
+
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/reset-password, roles: PUBLIC_ACCESS }
+        - { path: ^/invitation/, roles: PUBLIC_ACCESS }
+        - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

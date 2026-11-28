@@ -27,15 +27,15 @@ change, copy it back with
 docker compose cp php:/app/vendor .
 ```
 
-Create a user (no sign-up page yet):
+Accounts are created by invitation only (House > Members). The first account, or an admin, comes
+from the command line:
 
 ```bash
-docker compose exec php bin/console security:hash-password
-docker compose exec php bin/console dbal:run-sql \
-  "INSERT INTO user (email, roles, password, active) VALUES ('me@example.com', '[]', '<hash>', 1)"
+docker compose exec php bin/console app:user:create me@example.com --admin --name=Me
 ```
 
-On first login you are asked to create your house.
+On first login you are asked to create your house; you are its owner and can invite the others.
+Emails sent by the app (invitations, password reset) land in Mailpit: http://localhost:8025
 
 ## Tests
 

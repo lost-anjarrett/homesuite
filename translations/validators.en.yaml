@@ -6,3 +6,7 @@
 "There is already an account with this email.": "There is already an account with this email."
 "Cannot plan same day multiple times": "Cannot plan same day multiple times"
 "This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/...": "This is not a web address. Paste the link of the recipe page, e.g. https://www.marmiton.org/..."
+password.mismatch: The two passwords are different.
+password.blank: Choose a password.
+password.too_short: "At least {{ limit }} characters."
+password.wrong_current: Wrong current password.

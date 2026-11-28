@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
+
+{% block title %}{{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h2 class="hint">{{ 'admin.houses'|trans({count: houses|length}) }}</h2>
+    <ul class="item-list">
+        {% for house in houses %}
+            <li class="member">
+                <span class="member__main">
+                    <strong>{{ house.name }}</strong>
+                    <small>{{ 'admin.house_summary'|trans({members: house.habitants|length, owner: house.owner ? house.owner.email : '-'}) }}</small>
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <h2 class="hint">{{ 'admin.users'|trans({count: users|length}) }}</h2>
+    <ul class="item-list">
+        {% for account in users %}
+            {% set is_admin = 'ROLE_ADMIN' in account.roles %}
+            <li class="member">
+                <span class="member__main">
+                    <strong>{{ account.email }}</strong>
+                    <small>
+                        {{ account.house ? account.house.name : 'admin.no_house'|trans }}
+                        {% if account.invitedBy %} · {{ 'admin.invited_by'|trans({inviter: account.invitedBy.email}) }}{% endif %}
+                        {% if is_admin %} · {{ 'admin.admin'|trans }}{% endif %}
+                        {% if not account.active %} · <span class="expiry--expired">{{ 'admin.inactive'|trans }}</span>{% endif %}
+                    </small>
+                </span>
+                {% if account != app.user %}
+                    <details class="member__actions">
+                        <summary class="btn btn--link">{{ 'members.manage'|trans }}</summary>
+                        <form method="post" action="{{ path('admin_user_active', {id: account.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-active-' ~ account.id) }}">
+                            <button type="submit" class="btn btn--block {{ account.active ? 'btn--danger' }}">{{ (account.active ? 'admin.deactivate' : 'admin.activate')|trans }}</button>
+                        </form>
+                        <form method="post" action="{{ path('admin_user_admin', {id: account.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-role-' ~ account.id) }}">
+                            <button type="submit" class="btn btn--block">{{ (is_admin ? 'admin.remove_admin' : 'admin.make_admin')|trans }}</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="hint">{{ 'admin.create_hint'|trans }}</p>
+{% endblock %}

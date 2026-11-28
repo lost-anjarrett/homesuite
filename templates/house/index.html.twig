@@ -16,15 +16,34 @@
         <a href="{{ path('recipe_home') }}" class="tile tile--recipes">{{ icon('book', 28) }}<span>{{ 'nav.recipes'|trans }}</span></a>
     </nav>
 
+    <nav class="group" aria-label="{{ 'house.settings'|trans }}">
+        <a href="{{ path('house_members') }}" class="cell cell--link">
+            <span class="cell__label">{{ icon('user', 18) }} {{ 'members.title'|trans }}</span>
+            <span class="cv">{{ house.habitants|length }} {{ icon('chevron-right', 14) }}</span>
+        </a>
+        <a href="{{ path('profile') }}" class="cell cell--link">
+            <span class="cell__label">{{ icon('edit', 18) }} {{ 'profile.title'|trans }}</span>
+            <span class="cv">{{ app.user.displayName }} {{ icon('chevron-right', 14) }}</span>
+        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('admin_home') }}" class="cell cell--link">
+                <span class="cell__label">{{ icon('sliders', 18) }} {{ 'admin.title'|trans }}</span>
+                <span class="cv">{{ icon('chevron-right', 14) }}</span>
+            </a>
+        {% endif %}
+    </nav>
+
     <section class="group" aria-labelledby="settings-title">
         <h2 id="settings-title" class="visually-hidden">{{ 'house.settings'|trans }}</h2>
-        {{ form_start(rename_form, {attr: {class: 'cell'}}) }}
-            {{ form_label(rename_form.name, 'house.name') }}
-            <span style="display:flex;gap:8px;align-items:center;flex:1;justify-content:flex-end">
-                {{ form_widget(rename_form.name, {attr: {class: 'inline-input'}}) }}
-                <button type="submit" class="btn btn--link">{{ 'action.rename'|trans }}</button>
-            </span>
-        {{ form_end(rename_form) }}
+        {% if is_granted('HOUSE_OWNER', house) %}
+            {{ form_start(rename_form, {attr: {class: 'cell'}}) }}
+                {{ form_label(rename_form.name, 'house.name') }}
+                <span style="display:flex;gap:8px;align-items:center;flex:1;justify-content:flex-end">
+                    {{ form_widget(rename_form.name, {attr: {class: 'inline-input'}}) }}
+                    <button type="submit" class="btn btn--link">{{ 'action.rename'|trans }}</button>
+                </span>
+            {{ form_end(rename_form) }}
+        {% endif %}
         <form method="post" action="{{ path('settings_locale') }}" class="cell">
             <span class="cell__label" id="locale-label">{{ 'house.language'|trans }}</span>
             <input type="hidden" name="_token" value="{{ csrf_token('settings-locale') }}">

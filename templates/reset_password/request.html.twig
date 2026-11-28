@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'reset.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="card">
+        {{ form_start(form, {attr: {class: 'form'}}) }}
+            <p>{{ 'reset.intro'|trans }}</p>
+            {{ form_row(form.email, {attr: {autofocus: true}}) }}
+            <button type="submit" class="btn btn--primary btn--block">{{ 'reset.send'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+    <p class="hint"><a href="{{ path('app_login') }}">{{ 'reset.back_to_login'|trans }}</a></p>
+{% endblock %}

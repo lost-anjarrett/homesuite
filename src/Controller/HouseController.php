@@ -66,6 +66,7 @@ class HouseController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $house->addHabitant($user);
+            $house->setOwner($user);
             // Ready to use: one freezer with a first rack
             $freezer = (new Freezer())->setName($translator->trans('nav.freezer'));
             $freezer->addRack((new Rack())->setName($translator->trans('rack.default_name', ['number' => 1])));

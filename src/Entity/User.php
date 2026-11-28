@@ -43,6 +43,23 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(targetEntity: House::class, inversedBy: 'habitants')]
     private ?House $house = null;
 
+    /** Who sent the invitation this account was created from (null: created before invitations, or by command) */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $invitedBy = null;
+
+    public function getInvitedBy(): ?User
+    {
+        return $this->invitedBy;
+    }
+
+    public function setInvitedBy(?User $invitedBy): static
+    {
+        $this->invitedBy = $invitedBy;
+
+        return $this;
+    }
+
     /** Interface language */
     #[ORM\Column(length: 5, options: ['default' => 'fr'])]
     #[Assert\Choice(choices: self::LOCALES)]

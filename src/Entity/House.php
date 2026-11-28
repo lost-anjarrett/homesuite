@@ -35,10 +35,32 @@ class House implements HouseOwnedInterface
     #[ORM\OneToMany(targetEntity: User::class, mappedBy: 'house')]
     private Collection $habitants;
 
+    /** Manages the members: invites, removes, hands over ownership */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $owner = null;
+
     public function __construct()
     {
         $this->freezers = new ArrayCollection();
         $this->habitants = new ArrayCollection();
+    }
+
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?User $owner): static
+    {
+        $this->owner = $owner;
+
+        return $this;
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owner !== null && $this->owner->getId() === $user->getId();
     }
 
     public function getId(): ?int

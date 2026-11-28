@@ -16,7 +16,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 final class RequireHouseSubscriber implements EventSubscriberInterface
 {
-    private const ALLOWED_ROUTES = ['new_house', 'app_login', 'app_logout'];
+    /** Pages that make sense without a house: create or join one, account, security */
+    private const ALLOWED_ROUTES = ['new_house', 'invitation_accept', 'profile', 'profile_email_confirm', 'settings_locale'];
+    private const ALLOWED_PREFIXES = ['_', 'app_', 'admin_'];
 
     public function __construct(
         private readonly Security $security,
@@ -37,8 +39,13 @@ final class RequireHouseSubscriber implements EventSubscriberInterface
         }
 
         $route = (string) $event->getRequest()->attributes->get('_route');
-        if ($route === '' || str_starts_with($route, '_') || \in_array($route, self::ALLOWED_ROUTES, true)) {
+        if ($route === '' || \in_array($route, self::ALLOWED_ROUTES, true)) {
             return;
+        }
+        foreach (self::ALLOWED_PREFIXES as $prefix) {
+            if (str_starts_with($route, $prefix)) {
+                return;
+            }
         }
 
         $user = $this->security->getUser();

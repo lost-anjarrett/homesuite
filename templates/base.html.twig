@@ -43,7 +43,7 @@
                     <a href="{{ path('recipe_home') }}" class="tabbar__link {{ route starts with 'recipe_' ? 'is-active' }}" {{ route starts with 'recipe_' ? 'aria-current="page"' }}>
                         <span class="tabbar__icon">{{ icon('book', 22) }}</span>{{ 'nav.recipes'|trans }}
                     </a>
-                    <a href="{{ path('home') }}" class="tabbar__link {{ route in ['home', 'new_house', 'profile'] ? 'is-active' }}" {{ route == 'home' ? 'aria-current="page"' }}>
+                    <a href="{{ path('home') }}" class="tabbar__link {{ route in ['home', 'new_house', 'profile', 'house_members'] or route starts with 'admin_' ? 'is-active' }}" {{ route == 'home' ? 'aria-current="page"' }}>
                         <span class="tabbar__icon">{{ icon('home', 22) }}</span>{{ 'nav.house'|trans }}
                     </a>
                 </div>

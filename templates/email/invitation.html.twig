@@ -1,0 +1,16 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% set inviter = invitation.invitedBy ? invitation.invitedBy.displayName : 'Homesuite' %}
+
+{% block content %}
+    {% if invitation.forNewHouse %}
+        <h1 style="margin:0 0 12px;font-size:22px">{{ 'email.new_house.title'|trans }}</h1>
+        <p>{{ 'email.new_house.body'|trans({inviter: inviter}) }}</p>
+        {% include 'email/_button.html.twig' with {href: url('invitation_accept', {token: token}), label: 'email.new_house.button'|trans} only %}
+    {% else %}
+        <h1 style="margin:0 0 12px;font-size:22px">{{ 'email.invitation.title'|trans({house: invitation.house.name}) }}</h1>
+        <p>{{ 'email.invitation.body'|trans({inviter: inviter, house: invitation.house.name}) }}</p>
+        {% include 'email/_button.html.twig' with {href: url('invitation_accept', {token: token}), label: 'email.invitation.button'|trans} only %}
+    {% endif %}
+    <p style="font-size:14px;color:#645F57">{{ 'email.invitation.expiry'|trans({date: invitation.expiresAt|format_date('long')}) }}</p>
+{% endblock %}

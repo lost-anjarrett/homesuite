@@ -11,6 +11,8 @@ one-time manual step on the production server:
 3. **Freezers become racks** (`Version20261128090000`, not reversible). Each existing freezer becomes a rack
    with the same id, inside one new freezer per house named "Congélateur"; items stay in their rack.
    Rename the freezer and racks afterwards from Freezer > Manage racks if needed.
+4. **House owners** (`Version20261128120000`). Each house gets its oldest account as owner, who manages
+   the members (House > Members). Accounts with `ROLE_ADMIN` from the old app see the Administration page.
 
 Passwords need nothing: the old argon2i hashes still verify, and each one is rehashed with the current
 algorithm the next time its owner logs in.
@@ -35,7 +37,9 @@ mariadb-dump --single-transaction homesuite > homesuite-before-7.4.sql
 #    APP_ENV=prod
 #    APP_SECRET=<new random value: php -r "echo bin2hex(random_bytes(16));">
 #    DATABASE_URL="mysql://USER:PASS@HOST:3306/homesuite?serverVersion=10.11.19-MariaDB&charset=utf8mb4"
-#    MAILER_DSN=...   (null://null until user admin emails are used)
+#    MAILER_DSN="smtp://ADDRESS%40DOMAIN:PASSWORD@mail.infomaniak.com:587"   (URL-encode @ as %40, and special characters of the password)
+#    MAILER_FROM="ADDRESS@DOMAIN"                                            (the same address)
+#    DEFAULT_URI=https://YOUR-DOMAIN                                         (links in emails sent from the command line)
 
 composer install --no-dev --optimize-autoloader
 php bin/console asset-map:compile

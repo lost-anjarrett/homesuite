@@ -39,6 +39,7 @@ abstract class AppWebTestCase extends WebTestCase
         if ($houseName !== null) {
             $house = (new House())->setName($houseName);
             $house->addHabitant($user);
+            $house->setOwner($user);
             $em->persist($house);
         }
 
@@ -46,6 +47,16 @@ abstract class AppWebTestCase extends WebTestCase
         $em->flush();
 
         return $user;
+    }
+
+    /** A second person in an existing house (not owner) */
+    protected function createMember(House $house, string $email): User
+    {
+        $member = $this->createUser($email, houseName: null);
+        $house->addHabitant($member);
+        $this->em()->flush();
+
+        return $member;
     }
 
     /**

@@ -1,0 +1,8 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block content %}
+    <h1 style="margin:0 0 12px;font-size:22px">{{ 'email.email_change.title'|trans }}</h1>
+    <p>{{ 'email.email_change.body'|trans({name: user.displayName, email: new_email}) }}</p>
+    {% include 'email/_button.html.twig' with {href: url, label: 'email.email_change.button'|trans} only %}
+    <p style="font-size:14px;color:#645F57">{{ 'email.email_change.expiry'|trans }}</p>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
+
+{% block title %}{{ 'members.title'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head page-head--form">
+        <a href="{{ path('home') }}" class="btn btn--link">{{ icon('chevron-left', 16) }} {{ house.name }}</a>
+        <h1>{{ block('title') }}</h1>
+        <span style="width:72px"></span>
+    </header>
+{% endblock %}
+
+{% block body %}
+    {% set is_owner = is_granted('HOUSE_OWNER', house) %}
+
+    <ul class="item-list" aria-label="{{ 'members.title'|trans }}">
+        {% for member in house.habitants %}
+            <li class="member">
+                <span class="member__main">
+                    <strong>{{ member.displayName }}{% if member == app.user %} <span class="hint">({{ 'members.you'|trans }})</span>{% endif %}</strong>
+                    <small>{{ member.email }}</small>
+                </span>
+                {% if house.isOwnedBy(member) %}
+                    <span class="badge badge--owner">{{ 'members.owner'|trans }}</span>
+                {% elseif is_owner %}
+                    <details class="member__actions">
+                        <summary class="btn btn--link">{{ 'members.manage'|trans }}</summary>
+                        <form method="post" action="{{ path('house_member_owner', {id: member.id}) }}" data-turbo-confirm="{{ 'members.owner_confirm'|trans({name: member.displayName}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('owner-' ~ member.id) }}">
+                            <button type="submit" class="btn btn--block">{{ 'members.make_owner'|trans }}</button>
+                        </form>
+                        <form method="post" action="{{ path('house_member_remove', {id: member.id}) }}" data-turbo-confirm="{{ 'members.remove_confirm'|trans({name: member.displayName}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('remove-member-' ~ member.id) }}">
+                            <button type="submit" class="btn btn--danger btn--block">{{ 'members.remove'|trans }}</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    {% if is_owner %}
+        <section class="card">
+            <h2 style="font-size:17px;margin-bottom:12px">{{ 'members.invite_title'|trans }}</h2>
+            {{ form_start(invite_form, {attr: {class: 'form'}}) }}
+                {{ form_row(invite_form.email, {attr: {placeholder: 'members.email_placeholder'|trans}}) }}
+                <p class="hint">{{ 'members.invite_hint'|trans }}</p>
+                <button type="submit" class="btn btn--primary btn--block">{{ icon('plus', 16) }} {{ 'members.invite'|trans }}</button>
+            {{ form_end(invite_form) }}
+        </section>
+
+        {% if invitations is not empty %}
+            <h2 class="hint">{{ 'members.pending'|trans }}</h2>
+            <ul class="item-list">
+                {% for invitation in invitations %}
+                    <li class="member">
+                        <span class="member__main">
+                            <strong>{{ invitation.email }}</strong>
+                            <small>{{ 'members.expires'|trans({date: invitation.expiresAt|format_date('medium')}) }}</small>
+                        </span>
+                        <form method="post" action="{{ path('house_invitation_cancel', {id: invitation.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cancel-invitation-' ~ invitation.id) }}">
+                            <button type="submit" class="btn btn--link">{{ 'members.cancel_invitation'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% else %}
+        <p class="hint">{{ 'members.only_owner'|trans({owner: house.owner ? house.owner.displayName : '?'}) }}</p>
+    {% endif %}
+
+    {# Anyone can bring someone to Homesuite, to create their own house #}
+    <section class="card">
+        <h2 style="font-size:17px;margin-bottom:12px">{{ 'members.new_house_title'|trans }}</h2>
+        {{ form_start(new_house_form, {attr: {class: 'form'}}) }}
+            {{ form_row(new_house_form.email, {attr: {placeholder: 'members.email_placeholder'|trans}}) }}
+            <p class="hint">{{ 'members.new_house_hint'|trans }}</p>
+            <button type="submit" class="btn btn--block">{{ icon('plus', 16) }} {{ 'members.new_house_invite'|trans }}</button>
+        {{ form_end(new_house_form) }}
+    </section>
+
+    {% if new_house_invitations is not empty or invited_people is not empty %}
+        <h2 class="hint">{{ 'members.my_invitations'|trans }}</h2>
+        <ul class="item-list">
+            {% for invitation in new_house_invitations %}
+                <li class="member">
+                    <span class="member__main">
+                        <strong>{{ invitation.email }}</strong>
+                        <small>{{ 'members.expires'|trans({date: invitation.expiresAt|format_date('medium')}) }}</small>
+                    </span>
+                    <form method="post" action="{{ path('house_invitation_cancel', {id: invitation.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cancel-invitation-' ~ invitation.id) }}">
+                        <button type="submit" class="btn btn--link">{{ 'members.cancel_invitation'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+            {% for person in invited_people %}
+                <li class="member">
+                    <span class="member__main">
+                        <strong>{{ person.displayName }}</strong>
+                        <small>{{ person.email }} · {{ person.house ? person.house.name : 'admin.no_house'|trans }}</small>
+                    </span>
+                    <span class="badge badge--owner">{{ 'members.joined'|trans }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if not house.isOwnedBy(app.user) or house.habitants|length == 1 %}
+        <form method="post" action="{{ path('house_leave') }}" data-turbo-confirm="{{ 'members.leave_confirm'|trans({house: house.name}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('leave-house') }}">
+            <button type="submit" class="btn btn--danger btn--block">{{ 'members.leave'|trans }}</button>
+        </form>
+    {% else %}
+        <p class="hint">{{ 'members.owner_leave_hint'|trans }}</p>
+    {% endif %}
+{% endblock %}

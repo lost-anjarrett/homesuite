@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+{% from '_icons.html.twig' import icon %}
+
+{% block title %}{{ 'profile.title'|trans }}{% endblock %}
+
+{% block header %}
+    <header class="page-head page-head--form">
+        <a href="{{ path('home') }}" class="btn btn--link">{{ icon('chevron-left', 16) }} {{ 'nav.house'|trans }}</a>
+        <h1>{{ block('title') }}</h1>
+        <span style="width:72px"></span>
+    </header>
+{% endblock %}
+
+{% block body %}
+    <section class="card">
+        <h2 class="section-title">{{ 'profile.me'|trans }}</h2>
+        {{ form_start(profile_form, {attr: {class: 'form'}}) }}
+            {{ form_row(profile_form.name) }}
+            {{ form_row(profile_form.locale) }}
+            <button type="submit" class="btn btn--primary">{{ 'action.save'|trans }}</button>
+        {{ form_end(profile_form) }}
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">{{ 'profile.email'|trans }}</h2>
+        <p style="margin-bottom:12px"><strong>{{ app.user.email }}</strong></p>
+        <details {{ email_form.vars.submitted ? 'open' }}>
+            <summary class="btn btn--link" style="padding:0">{{ 'profile.change_email'|trans }}</summary>
+            {{ form_start(email_form, {attr: {class: 'form', style: 'margin-top:12px'}}) }}
+                {{ form_row(email_form.newEmail) }}
+                {{ form_row(email_form.currentPassword) }}
+                <p class="hint">{{ 'profile.change_email_hint'|trans }}</p>
+                <button type="submit" class="btn btn--primary" id="email_submit">{{ 'profile.send_confirmation'|trans }}</button>
+            {{ form_end(email_form) }}
+        </details>
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">{{ 'password.title'|trans }}</h2>
+        <details {{ password_form.vars.submitted ? 'open' }}>
+            <summary class="btn btn--link" style="padding:0">{{ 'password.change'|trans }}</summary>
+            {{ form_start(password_form, {attr: {class: 'form', style: 'margin-top:12px'}}) }}
+                {{ form_row(password_form.currentPassword) }}
+                {{ form_row(password_form.plainPassword.first) }}
+                {{ form_row(password_form.plainPassword.second) }}
+                {{ form_errors(password_form.plainPassword) }}
+                <button type="submit" class="btn btn--primary" id="password_submit">{{ 'password.change'|trans }}</button>
+            {{ form_end(password_form) }}
+        </details>
+    </section>
+
+    <a href="{{ path('app_logout') }}" class="btn btn--block" data-turbo="false">{{ icon('signout', 16) }} {{ 'house.logout'|trans }}</a>
+{% endblock %}
